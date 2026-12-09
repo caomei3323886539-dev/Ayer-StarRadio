@@ -34,5 +34,7 @@ for(const t of list){
  tracks.push({track_id:t.track_id,title:String(t.title),artist:String(t.artist||''),album:String(t.album||''),lyrics:String(t.lyrics||''),published:true,published_at:t.published_at,updated_at:t.updated_at,audio,cover});
  console.log('Verified transfer '+tracks.length+'/'+expected);
 }
+const total=tracks.reduce((n,t)=>n+t.audio.bytes+t.cover.bytes,0);
+if(process.env.EXPECTED_TOTAL_BYTES&&total!==Number(process.env.EXPECTED_TOTAL_BYTES))throw new Error('Source asset bytes changed; do not publish until inventory is rechecked.');
 await mkdir('data',{recursive:true});await writeFile('data/tracks.json.part',JSON.stringify({schema_version:1,generated_at:new Date().toISOString(),tracks},null,2)+'\n');await rename('data/tracks.json.part','data/tracks.json');
 console.log('Catalog complete: '+tracks.length+' tracks, '+tracks.reduce((n,t)=>n+t.audio.bytes+t.cover.bytes,0)+' bytes.');
