@@ -1,12 +1,11 @@
 import {readLocalLibrary,saveLocalSong,saveLocalPlaylist,importLocalSongs} from './local-library.js?v=0994';
 
-// The offline library must remain usable when the cloud SDK is unreachable.
-let createClient=null;
-try{({createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4'))}catch(error){console.warn('云端组件离线，本地曲库仍可使用',error)}
+// Static edition: public catalog + device-local profile, no remote account.
+const PERSONAL_KEY='ayer-radio-static-personal-v1';
+function readPersonal(){try{const x=JSON.parse(localStorage.getItem(PERSONAL_KEY)||'{}');return x&&typeof x==='object'?x:{}}catch{return {}}}
+function persistPersonal(){localStorage.setItem(PERSONAL_KEY,JSON.stringify({version:1,name:state.user?.user_metadata?.display_name||'星音旅人',favorites:[...state.favorites],history:state.history.slice(0,100),playlists:state.playlists,items:state.items}))}
+function hydratePersonal(){const p=readPersonal();state.user={id:'local-device',user_metadata:{display_name:typeof p.name==='string'?p.name:'星音旅人'}};state.favorites=new Set(Array.isArray(p.favorites)?p.favorites:[]);state.history=Array.isArray(p.history)?p.history:[];state.playlists=Array.isArray(p.playlists)?p.playlists:[];state.items=Array.isArray(p.items)?p.items:[];state.private=[]}
 
-const API='https://nnoffobuktejgtmwfvbn.supabase.co';
-const PUBLISHABLE='sb_publishable_ypAoa0UggQNWR9Rt9HWelQ_ao_Ih5Yw';
-const sb=createClient?createClient(API,PUBLISHABLE,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const $=id=>document.getElementById(id);
 const audio=$('audio');
 const state={
@@ -65,7 +64,7 @@ function localTrackData(id){return state.local.find(t=>String(t.id)===String(id)
 function findPublic(id){const t=state.public.find(t=>t.track_id===id);return t?{...t,kind:'public',id:t.track_id}:null}
 function findPrivate(id){const t=state.private.find(t=>t.id===id);return t?{...t,kind:'private'}:null}
 function isLiked(t){if(t?.kind==='local')return !!localTrackData(t.id)?.fav;return t?.kind==='public'?state.favorites.has(t.id):!!state.private.find(x=>x.id===t?.id)?.is_favorite}
-function requireUser(){if(state.user)return true;openAuth();say('请先登录星音账号，才能使用个人音乐功能。');return false}
+function requireUser(){if(!state.user)hydratePersonal();return true}
 function setActiveNav(){
  document.querySelectorAll('[data-view]').forEach(b=>{
   const active=b.dataset.view===state.view&&!state.search;
@@ -82,12 +81,9 @@ function goto(view){
  render();$('mainContent').scrollIntoView({block:'start',behavior:'instant'});
 }
 async function mediaUrl(id,kind){
- const response=await fetch(API+'/functions/v1/ayer-public-media',{
-  method:'POST',headers:{'content-type':'application/json',apikey:PUBLISHABLE},body:JSON.stringify({track_id:id,kind})
- });
- const payload=await response.json().catch(()=>({}));
- if(!response.ok||!payload.url)throw Error(payload.error||'媒体地址获取失败');
- return payload.url;
+ const media=state.public.find(t=>t.track_id===id)?.[kind];
+ if(!media||typeof media.path!=='string'||! /^(?:music|covers)\/[0-9a-f-]+\.(?:mp3|wav|png|webp|jpg)$/i.test(media.path))throw Error('歌曲资源尚未迁移');
+ return new URL('./'+media.path,location.href).href;
 }
 async function sourceFor(t){
  if(t.kind==='local'){
@@ -100,9 +96,7 @@ async function sourceFor(t){
   return state.localAudioUrl;
  }
  if(t.kind==='public')return mediaUrl(t.id,'audio');
- if(!state.user||!t.audio_path)throw Error('私人曲目无效或尚未登录');
- const result=await sb.storage.from('ayer-audio').createSignedUrl(t.audio_path,3600);
- return safeError(result,'私人音乐访问').signedUrl;
+ throw Error('本机曲库已停用，请通过本机音乐导入。');
 }
 // Cover cache: public images only, versioned by publication timestamp.
 const COVER_CACHE='ayer-public-cover-v1';
@@ -147,10 +141,6 @@ async function artwork(t){
     else if(typeof cover==='string'&&/^data:image\/(?:png|jpeg|webp);base64,/i.test(cover))url=cover;
    }else if(t.kind==='public'){
     try{blob=await publicCoverBlob(t)}catch(_e){url=await mediaUrl(t.id,'cover')}
-   }else if(t.cover_path&&state.user){
-    const r=await sb.storage.from('ayer-covers').download(t.cover_path);
-    if(r.error)throw r.error;
-    blob=r.data;
    }
    if(epoch!==coverEpoch)return null;
    if(blob){url=URL.createObjectURL(blob);state.coverObjects.push(url)}
@@ -336,8 +326,8 @@ function renderHome(root){
  if(state.user){
   const personal=[...availablePrivate().slice(0,4)];
   const mine=el('section','ayer-recommend section');
-  mine.append(heading('继续聆听我的音乐','仅当前账号可访问的私人歌曲','进入私人曲库',()=>goto('private')));
-  mine.append(personal.length?rowList(personal):empty('私人云音乐库尚无歌曲','上传的私人歌曲不会自动公开。'));page.append(mine);
+  mine.append(heading('继续聆听我的音乐','仅当前设备可访问的私人歌曲','进入私人曲库',()=>goto('private')));
+  mine.append(personal.length?rowList(personal):empty('本机音乐馆尚无歌曲','上传的私人歌曲不会自动公开。'));page.append(mine);
  }
  if(creators.size){
   const section=el('section','section');
@@ -362,7 +352,7 @@ function sortPublicTracks(songs,sort){
 function renderDiscover(root){
  const songs=availablePublic(),albums=groupBy(songs,albumName),artists=groupBy(songs,displayName);
  pageHead(root,'发现音乐','公开音乐馆 · '+songs.length+' 首已发布曲目');
- if(!songs.length){root.append(empty('尚无已发布歌曲','只有管理员在云端管理中明确发布的音乐，才会向所有用户开放。'));return}
+ if(!songs.length){root.append(empty('尚无已发布歌曲','正式发布的音乐会通过 GitHub 音乐目录更新。'));return}
  const tools=el('div','music-filter-tools');
  const tabs=el('div','music-filter-tabs');
  const filters=[['all','全部音乐'],...Array.from(albums.keys()).map(name=>['album:'+name,name])];
@@ -526,20 +516,20 @@ function renderProfile(root){
  const banner=el('div','profile-v2-hero-copy');
  banner.append(el('span','profile-v2-eyebrow','✦ AYER STAR MUSIC · TRAVELER ARCHIVE'));
  banner.append(el('h1','',user?'我的星音空间':'欢迎来到星音电台'));
- banner.append(el('p','',user?'把喜欢的旋律收藏成自己的旅程。音乐、歌单与私人曲库，在这里继续。':'聆听艾耶尔大陆的旋律。登录后可管理收藏、在线歌单及私人云音乐库。'));
+ banner.append(el('p','',user?'把喜欢的旋律收藏成自己的旅程。音乐、歌单与私人曲库，在这里继续。':'聆听艾耶尔大陆的旋律。登录后可管理收藏、在线歌单及本机音乐馆。'));
  const avatar=el('div','profile-v2-avatar');
  avatar.setAttribute('aria-hidden','true');
  avatar.append(el('span','profile-v2-avatar-star','✦'),el('span','profile-v2-avatar-ring',''));
  const intro=el('div','profile-v2-intro');
- const badge=el('span','profile-v2-user-badge',user?'已登录 · 星音旅人':'访客 · 公开音乐馆');
+ const badge=el('span','profile-v2-user-badge',user?'本机 · 星音旅人':'访客 · 公开音乐馆');
  intro.append(badge);
  if(user){
   const name=String(user.user_metadata?.display_name||user.email?.split('@')[0]||'星音旅人');
-  intro.append(el('strong','profile-v2-name',name),el('span','profile-v2-email',user.email||'星音账号'));
+  intro.append(el('strong','profile-v2-name',name),el('span','profile-v2-email','仅此设备'));
  }else intro.append(el('strong','profile-v2-name','从一首歌开始旅程'));
  banner.append(intro);
  const heroActions=el('div','profile-v2-hero-actions');
- heroActions.append(button(user?'管理账号':'登录 / 注册','profile-v2-primary',openAuth));
+ heroActions.append(button('导出个人数据','profile-v2-primary',exportPersonal));
  heroActions.append(button(user?'编辑昵称':'探索音乐馆','profile-v2-secondary',user?null:()=>goto('discover')));
  banner.append(heroActions);
  hero.append(banner,avatar);page.append(hero);
@@ -568,11 +558,8 @@ function renderProfile(root){
   if(!name||name.length>28){say('昵称需要填写，且不能超过 28 个字符。');return}
   save.disabled=true;
   try{
-   const response=await sb.auth.updateUser({data:{display_name:name}});
-   if(response.error)throw response.error;
-   if(state.user?.id!==user.id)return;
-   state.user=response.data?.user||{...state.user,user_metadata:{...state.user.user_metadata,display_name:name}};
-   say('旅人昵称已更新。');render();
+   state.user.user_metadata.display_name=name;persistPersonal();
+say('旅人昵称已更新。');render();
   }catch(e){say('昵称修改失败：'+e.message)}
   finally{save.disabled=false}
  };
@@ -619,9 +606,9 @@ function renderProfile(root){
  entry.append(heading('我的音乐宝库','收藏、歌单与私人音乐的专属入口'));
  const entries=el('div','profile-v2-actions');
  entries.append(profileAction('♡','喜欢的音乐',liked.length+' 首心动旋律',()=>goto('favorites'),'favorite'));
- entries.append(profileAction('☷','我的歌单',state.playlists.length+' 个在线歌单',()=>goto('playlists'),'playlist'));
- entries.append(profileAction('♬','私人云曲库',privates.length+' 首仅自己可见的音乐',()=>goto('private'),'private'));
- entries.append(profileAction('⇧','上传与管理','管理私人音乐及封面',()=>location.assign('./cloud.html'),'upload'));
+ entries.append(profileAction('☷','我的歌单',state.playlists.length+' 个本机歌单',()=>goto('playlists'),'playlist'));
+ entries.append(profileAction('♬','本机曲库',privates.length+' 首仅自己可见的音乐',()=>goto('private'),'private'));
+ entries.append(profileAction('⇧','上传与管理','导入设备内音乐及封面',()=>goto('local'),'upload'));
  entries.append(profileAction('♬','本地音乐与歌单',state.local.length+' 首设备内音乐',()=>goto('local'),'private'));
  entry.append(entries);page.append(entry);
  const favoritesSection=el('section','profile-v2-section');
@@ -639,24 +626,24 @@ function renderProfile(root){
  lists.append(mini);page.append(lists);
  if(recent.length){
   const history=el('section','profile-v2-section');
-  history.append(heading('最近听过', '云端同步的播放足迹','查看全部',()=>goto('recent')));
+  history.append(heading('最近听过', '本机保存的播放足迹','查看全部',()=>goto('recent')));
   history.append(rowList(recent.slice(0,3)));page.append(history);
  }
  const account=el('section','profile-v2-section profile-v2-account');
- account.append(heading('旅人账号与隐私','在你的音乐空间里安心收藏与聆听'));
+ account.append(heading('本机数据与隐私','在你的音乐空间里安心收藏与聆听'));
  const details=el('div','profile-v2-account-grid');
  const identity=el('div','profile-v2-account-item');
- identity.append(el('span','','当前账号'),el('strong','',user.email||'已登录星音账号'));
+ identity.append(el('span','','当前设备'),el('strong','','本机个人空间'));
  const protection=el('div','profile-v2-account-item');
- protection.append(el('span','','私人音乐权限'),el('strong','','仅当前账号可访问'));
+ protection.append(el('span','','本机音乐权限'),el('strong','','仅当前设备可访问'));
  details.append(identity,protection);account.append(details);
- account.append(el('p','profile-v2-privacy','私人曲目不会因加入收藏、创建歌单或进入个人主页而自动公开。只有管理员明确发布的歌曲才会进入公开音乐馆。'));
+ account.append(el('p','profile-v2-privacy','本机导入的音乐不会自动公开。收藏、歌单与历史仅保存在此浏览器，不跨设备同步。'));
  page.append(account);
  root.append(page);
 }
 function renderFavorites(root){
  const arr=availablePublic().filter(t=>state.favorites.has(t.id)).concat(availablePrivate().filter(t=>t.is_favorite));
- pageHead(root,'我喜欢的音乐','已同步 '+arr.length+' 首收藏歌曲');
+ pageHead(root,'我喜欢的音乐','已收藏 '+arr.length+' 首收藏歌曲');
  root.append(arr.length?rowList(arr):empty('还没有收藏音乐','点击歌曲旁的 ♡，它会被添加到你的收藏中。','发现音乐',()=>goto('discover')));
 }
 function renderRecent(root){
@@ -664,7 +651,7 @@ function renderRecent(root){
  const mine=availablePrivate().filter(t=>t.last_played_at).map(t=>({...t,played_at:t.last_played_at}));
  const fromHistory=arr.map(t=>({...t,played_at:state.history.find(h=>h.track_id===t.id)?.played_at||''}));
  const combined=fromHistory.concat(mine).sort((a,b)=>new Date(b.played_at)-new Date(a.played_at)).slice(0,100);
- pageHead(root,'最近播放','登录账号后同步最近收听记录');
+ pageHead(root,'最近播放','当前设备的最近收听记录');
  root.append(combined.length?rowList(combined):empty('还没有播放记录','开始播放一首歌曲，记录会显示在这里。','发现音乐',()=>goto('discover')));
 }
 function playlistTracks(id){
@@ -694,8 +681,8 @@ function renderPlaylists(root){
   else root.append(empty('歌单还是空的','在发现音乐中，点击歌曲旁的 ＋ 即可加入这张歌单。','去添加歌曲',()=>goto('discover')));
   return;
  }
- pageHead(root,'我的在线歌单','创建只属于你的 OST 歌单和播放清单','＋ 新建歌单',()=>{$('playlistDialog').showModal()});
- if(!state.playlists.length){root.append(empty('第一张歌单，从现在开始','登录后创建歌单，已发布的歌曲可以自由收藏到歌单中。','创建歌单',()=>{$('playlistDialog').showModal()}));return}
+ pageHead(root,'我的本机歌单','创建只属于你的 OST 歌单和播放清单','＋ 新建歌单',()=>{$('playlistDialog').showModal()});
+ if(!state.playlists.length){root.append(empty('第一张歌单，从现在开始','直接创建歌单，已发布的歌曲可以自由收藏到歌单中。','创建歌单',()=>{$('playlistDialog').showModal()}));return}
  const list=el('div','playlist-panel');
  for(const p of state.playlists){
   const item=el('div','playlist-item'),left=el('div'),right=el('div');
@@ -707,12 +694,7 @@ function renderPlaylists(root){
  }
  root.append(list);
 }
-function renderPrivate(root){
- const songs=availablePrivate();
- pageHead(root,'私人云音乐库','当前账号拥有的歌曲 · 仅自己可见','上传 / 管理音乐',()=>location.assign('./cloud.html'));
- root.append(el('p','hint','私人音频保存在受保护的云端存储桶中。上传不代表公开发布；管理员须在管理中心手动发布后，访客才能收听。'));
- root.append(songs.length?rowList(songs):empty('还没有云端私人音乐','可以从云音乐管理页面上传，上传成功后自动同步到这里。','前往云音乐管理',()=>location.assign('./cloud.html')));
-}
+function renderPrivate(root){renderLocal(root)}
 function normalizedSearch(text){return String(text||'').normalize('NFKC').toLocaleLowerCase().trim()}
 function searchCatalog(query,tracks){
  const term=normalizedSearch(query);
@@ -756,88 +738,41 @@ function render(){
  const root=$('viewRoot');root.replaceChildren();
  if(state.search.trim()){renderSearch(root);return}
  if(!state.user&&accountRequired.includes(state.view)){
-  pageHead(root,({favorites:'我喜欢的音乐',recent:'最近播放',playlists:'我的歌单',private:'私人云音乐库',profile:'个人音乐中心'})[state.view],'请登录账号后继续');
+  pageHead(root,({favorites:'我喜欢的音乐',recent:'最近播放',playlists:'我的歌单',private:'本机音乐馆',profile:'个人音乐中心'})[state.view],'请登录账号后继续');
   root.append(loggedOut());return;
  }
  const pages={local:renderLocal,home:renderHome,discover:renderDiscover,albums:renderAlbums,artists:renderArtists,favorites:renderFavorites,recent:renderRecent,playlists:renderPlaylists,private:renderPrivate,profile:renderProfile};
  (pages[state.view]||renderHome)(root);
 }
+let personalHydrated=false;
 async function loadAll(){
  const token=++state.loadToken;
- if(!sb){state.user=null;render();say('离线模式：本机音乐可正常使用；连接网络后重新打开即可同步云端歌曲。');return}
+ if(!personalHydrated){hydratePersonal();personalHydrated=true}
+ $('connection').textContent='GitHub 音乐馆';$('accountBtn').textContent='我的音乐';
  try{
-  const publicRequest=Promise.resolve(sb.from('radio_publications').select(PUBLIC_COLS).eq('published',true).order('published_at',{ascending:false}));
-  const [auth]=await Promise.all([sb.auth.getUser(),publicRequest]);
-  if(token!==state.loadToken)return;
-  state.user=auth.error?null:auth.data?.user||null;
-  const pub=await publicRequest;
-  if(pub.error)throw pub.error;
+  const response=await fetch('./data/tracks.json',{cache:'no-cache'});
+  if(!response.ok)throw Error('音乐目录尚未就绪');
+  const catalog=await response.json();
+  if(catalog.schema_version!==1||!Array.isArray(catalog.tracks)||catalog.tracks.some(t=>!t.track_id||!t.audio?.path||!t.cover?.path))throw Error('音乐目录格式无效');
   if(token!==state.loadToken)return;
   const oldPublic=new Map(state.public.map(t=>[t.track_id,t.updated_at]));
-  state.public=pub.data||[];
-  for(const t of state.public)if(oldPublic.get(t.track_id)!==t.updated_at){for(const k of state.covers.keys())if(k.startsWith('public:'+t.track_id+':'))state.covers.delete(k);if(state.current?.kind==='public'&&state.current.id===t.track_id){$('playerArt').dataset.song='';$('lyricArt').dataset.song=''}}
-  if(state.view==='home'&&!state.search)render();
-  if(state.user){
-   const results=await Promise.all([
-    sb.from('radio_tracks').select(PRIVATE_COLS).is('deleted_at',null).eq('sync_state','ready').order('created_at',{ascending:false}),
-    sb.from('radio_public_favorites').select('track_id').eq('user_id',state.user.id),
-    sb.from('radio_listener_playlists').select('id,name,description,created_at').order('created_at',{ascending:false}),
-    sb.from('radio_listener_playlist_tracks').select('playlist_id,track_id,sort_order,added_at').order('sort_order'),
-    sb.from('radio_listener_history').select('track_id,played_at,play_count').order('played_at',{ascending:false}).limit(100)
-   ]);
-   if(token!==state.loadToken)return;
-   for(const r of results)if(r.error)throw r.error;
-   const oldPrivate=new Map(state.private.map(t=>[t.id,t.cover_path]));
-   state.private=results[0].data||[];
-   for(const t of state.private)if(oldPrivate.get(t.id)!==t.cover_path){for(const k of state.covers.keys())if(k.startsWith('private:'+t.id+':'))state.covers.delete(k);if(state.current?.kind==='private'&&state.current.id===t.id){$('playerArt').dataset.song='';$('lyricArt').dataset.song=''}}
-   state.favorites=new Set((results[1].data||[]).map(x=>x.track_id));
-   state.playlists=results[2].data||[];
-   state.items=results[3].data||[];
-   state.history=results[4].data||[];
-  }else{state.private=[];state.favorites.clear();state.history=[];state.playlists=[];state.items=[]}
-  $('connection').textContent=state.user?'云端已登录':'公开模式';
-  $('accountBtn').textContent=state.user?(state.user.email||'我的账号'):'登录 / 注册';
-  if(state.current){const refreshed=state.current.kind==='public'?findPublic(state.current.id):state.current.kind==='private'?findPrivate(state.current.id):findLocal(state.current.id);if(refreshed)state.current=refreshed}
-  const current=state.current;
-  if(current&&current.kind==='public'&&!state.public.some(t=>t.track_id===current.id)){
-   audio.pause();audio.removeAttribute('src');audio.load();state.current=null;state.queue=[];state.index=-1;
-   say('当前歌曲已被管理员撤回公开，播放已停止。');
-  }
-  render();updatePlayer();renderQueue();subscribe();
-  restoreLocalQueue();
-  if(state.user)await restoreCloudCheckpoint();else{state.cloudUser=null;state.cloudStamp=null}
-  if(!current||current.kind!=='public'||state.public.some(t=>t.track_id===current.id))silent();
- }catch(e){if(token!==state.loadToken)return;say('在线音乐馆连接失败：'+e.message);render()}
+  state.public=catalog.tracks.filter(t=>t.published===true);
+  for(const t of state.public)if(oldPublic.get(t.track_id)!==t.updated_at){for(const k of state.covers.keys())if(k.startsWith('public:'+t.track_id+':'))state.covers.delete(k)}
+  if(state.current?.kind==='public'&&!findPublic(state.current.id)){pausePlayback();audio.removeAttribute('src');audio.load();state.current=null;state.queue=[];state.index=-1}
+  if(state.current?.kind==='public')state.current=findPublic(state.current.id)||state.current;
+  restoreLocalQueue();render();updatePlayer();renderQueue();silent();
+ }catch(e){if(token!==state.loadToken)return;render();say('音乐目录读取失败：'+e.message+'。本机曲库仍可使用。')}
 }
 const favoriteBusy=new Set();
 async function toggleFavorite(t){
  if(t?.kind==='local'){
   const original=localTrackData(t.id);if(!original)return;
-  try{await saveLocalSong({...original,fav:!original.fav});await loadLocalLibrary();render();updatePlayer()}
-  catch(error){say('本地收藏更新失败：'+error.message)}
-  return;
+  try{await saveLocalSong({...original,fav:!original.fav});await loadLocalLibrary();render();updatePlayer()}catch(e){say('本地收藏更新失败：'+e.message)}return;
  }
- if(!requireUser())return;
- const songKey=key(t),userId=state.user.id;
- if(favoriteBusy.has(songKey))return;
- favoriteBusy.add(songKey);
- try{
-  if(t.kind==='public'){
-   if(state.favorites.has(t.id)){
-    safeError(await sb.from('radio_public_favorites').delete().eq('track_id',t.id).eq('user_id',userId),'取消收藏');
-    if(state.user?.id===userId)state.favorites.delete(t.id);
-   }else{
-    safeError(await sb.from('radio_public_favorites').insert({track_id:t.id,user_id:userId}),'收藏歌曲');
-    if(state.user?.id===userId)state.favorites.add(t.id);
-   }
-  }else{
-   const next=!isLiked(t);
-   safeError(await sb.from('radio_tracks').update({is_favorite:next}).eq('id',t.id).eq('user_id',userId),'私人曲库收藏');
-   if(state.user?.id===userId){const saved=state.private.find(x=>x.id===t.id);if(saved)saved.is_favorite=next}
-  }
-  if(state.user?.id===userId){render();updatePlayer()}
- }catch(e){say(e.message)}
- finally{favoriteBusy.delete(songKey)}
+ if(t?.kind!=='public'||!requireUser())return;
+ const was=state.favorites.has(t.id);
+ if(was)state.favorites.delete(t.id);else state.favorites.add(t.id);
+ try{persistPersonal();render();updatePlayer()}catch(e){if(was)state.favorites.add(t.id);else state.favorites.delete(t.id);say('本机存储失败：'+e.message)}
 }
 async function addPrompt(t){
  if(!requireUser())return;
@@ -856,16 +791,16 @@ async function addPlaylistTrack(playlistId,trackId){
  if(state.items.some(i=>i.playlist_id===playlistId&&i.track_id===trackId)){say('歌曲已经在这张歌单中。');return}
  try{
   const next=Math.max(-1,...state.items.filter(i=>i.playlist_id===playlistId).map(i=>Number(i.sort_order)||0))+1;
-  safeError(await sb.from('radio_listener_playlist_tracks').insert({playlist_id:playlistId,track_id:trackId,sort_order:next}),'添加歌单');
+  if(!state.playlists.some(p=>p.id===playlistId)||!findPublic(trackId))throw Error('歌单或歌曲无效');
   state.items.push({playlist_id:playlistId,track_id:trackId,sort_order:next});
-  $('addDialog').close();say('歌曲已添加到个人在线歌单。');render();
+  persistPersonal();$('addDialog').close();say('歌曲已添加到本机歌单。');render();
  }catch(e){say(e.message)}
 }
 async function removePlaylistTrack(trackId){
  if(!state.selectedPlaylist)return;
  try{
-  safeError(await sb.from('radio_listener_playlist_tracks').delete().eq('playlist_id',state.selectedPlaylist).eq('track_id',trackId),'移除歌曲');
-  state.items=state.items.filter(i=>!(i.playlist_id===state.selectedPlaylist&&i.track_id===trackId));render();
+  // Local playlist mutation.
+  state.items=state.items.filter(i=>!(i.playlist_id===state.selectedPlaylist&&i.track_id===trackId));persistPersonal();render();
  }catch(e){say(e.message)}
 }
 const playlistMoveBusy=new Set();
@@ -876,18 +811,10 @@ async function movePlaylistTrack(playlistId,trackId,direction){
  if(index<0||other<0||other>=entries.length)return;
  playlistMoveBusy.add(playlistId);
  try{
-  const result=await sb.rpc('radio_move_playlist_track',{
-   p_playlist_id:playlistId,p_track_id:trackId,p_direction:direction,
-   p_expected_order:entries.map(i=>i.track_id)
-  });
-  safeError(result,'更新歌单顺序');
-  const order=new Map((result.data||[]).map(i=>[i.track_id,i.sort_order]));
-  for(const item of state.items)if(item.playlist_id===playlistId&&order.has(item.track_id))item.sort_order=order.get(item.track_id);
-  render();say('歌单顺序已安全保存至云端。');
- }catch(e){
-  say('歌单顺序可能已在其他设备改变，正在重新同步。');
-  await loadAll();
- }finally{playlistMoveBusy.delete(playlistId)}
+  [entries[index],entries[other]]=[entries[other],entries[index]];
+   entries.forEach((item,i)=>{item.sort_order=i});persistPersonal();render();say('歌单顺序已保存至本机。');
+  }catch(e){say('本机歌单保存失败：'+e.message);
+}finally{playlistMoveBusy.delete(playlistId)}
 }
 async function renamePlaylist(id,oldName){
  if(!state.user)return;
@@ -897,17 +824,17 @@ async function renamePlaylist(id,oldName){
  if(!name||name.length>80){say('歌单名称须为 1 至 80 个字符。');return}
  if(name===oldName)return;
  try{
-  safeError(await sb.from('radio_listener_playlists').update({name}).eq('id',id).eq('user_id',state.user.id),'重命名歌单');
+  // Local playlist mutation.
   const playlist=state.playlists.find(p=>p.id===id);if(playlist)playlist.name=name;
-  render();say('歌单已重命名，其他设备登录后可同步。');
+  persistPersonal();render();say('歌单已重命名。');
  }catch(e){say(e.message)}
 }
 async function deletePlaylist(id,name){
  if(!confirm('确认删除歌单「'+name+'」？仅删除歌单，不会删除原始音乐。'))return;
  try{
-  safeError(await sb.from('radio_listener_playlists').delete().eq('id',id).eq('user_id',state.user.id),'删除歌单');
+  // Local playlist mutation.
   state.playlists=state.playlists.filter(p=>p.id!==id);state.items=state.items.filter(i=>i.playlist_id!==id);
-  render();say('歌单已删除，歌曲文件保持不变。');
+  persistPersonal();render();say('歌单已删除，歌曲文件保持不变。');
  }catch(e){say(e.message)}
 }
 /* v0.8.4.1: account-scoped cloud playback checkpoint, never sync protected media URLs. */
@@ -976,46 +903,8 @@ function cloudTrack(ref){
 function cloudQueueRefs(){
  return state.queue.filter(t=>t&&['public','private'].includes(t.kind)).slice(0,200).map(t=>({kind:t.kind,id:t.id}));
 }
-async function saveCloudCheckpoint(force=false){
- if(!state.user||state.cloudRestoring||!state.current||state.current.kind==='local')return;
- const now=Date.now();if(!force&&now-state.lastSyncAt<12000)return;
- state.lastSyncAt=now;
- const userId=state.user.id;
- const data={user_id:userId,current_kind:state.current.kind,current_track_id:state.current.id,
-  position_seconds:Math.max(0,Number.isFinite(audio.currentTime)?audio.currentTime:0),
-  queue:cloudQueueRefs(),shuffle:state.shuffle,repeat_one:state.repeat,updated_at:new Date().toISOString()};
- try{
-  const r=await sb.from('radio_listener_sync').upsert(data,{onConflict:'user_id'});
-  if(r.error)throw r.error;
-  if(state.user?.id===userId)state.cloudStamp=data.updated_at;
- }catch(e){console.warn('云端播放状态保存失败',e)}
-}
-async function restoreCloudCheckpoint(){
- const user=state.user;if(!user||state.current?.kind==='local'||state.cloudUser===user.id)return;
- state.cloudUser=user.id;
- try{
-  const r=await sb.from('radio_listener_sync').select('current_kind,current_track_id,position_seconds,queue,shuffle,repeat_one,updated_at').eq('user_id',user.id).maybeSingle();
-  if(r.error)throw r.error;
-  if(state.user?.id!==user.id||!r.data)return;
-  const saved=r.data;
-  if(state.current&&!audio.paused)return;
-  state.cloudRestoring=true;
-  const q=Array.isArray(saved.queue)?saved.queue.slice(0,200).map(cloudTrack).filter(Boolean):[];
-  const selected=cloudTrack({kind:saved.current_kind,id:saved.current_track_id});
-  if(selected){
-   state.current=selected;
-   state.queue=q.some(t=>key(t)===key(selected))?q:[selected,...q];
-   state.index=state.queue.findIndex(t=>key(t)===key(selected));
-   state.shuffle=!!saved.shuffle;state.repeat=!!saved.repeat_one;
-   state.pendingResume=Math.max(0,Number(saved.position_seconds)||0);
-   // Restore only metadata. Browser autoplay policy requires a user gesture to start audio.
-   updatePlayer();renderQueue();renderLyric();
-   say('已同步上次播放：'+selected.title+'。点击播放继续收听。');
-  }
-  state.cloudStamp=saved.updated_at;
- }catch(e){console.warn('跨浏览器播放状态恢复失败',e)}
- finally{state.cloudRestoring=false}
-}
+async function saveCloudCheckpoint(force=false){if(force)persistLocalQueue()}
+async function restoreCloudCheckpoint(){restoreLocalQueue()}
 let lastMediaPositionSecond=-1;
 function updateMediaPosition(){
  if(!('mediaSession' in navigator)||typeof navigator.mediaSession.setPositionState!=='function')return;
@@ -1166,46 +1055,20 @@ function renderQueue(){
  for(let i=0;i<state.queue.length;i++)box.append(row(state.queue[i],i,state.queue));
 }
 async function recordPlay(){
- const t=state.current;if(!t||state.recordedKey===key(t))return;
+ const t=state.current;if(!t||state.recordedKey===key(t))return;state.recordedKey=key(t);
  if(t.kind==='local'){
-  state.recordedKey=key(t);
   const original=localTrackData(t.id);if(!original)return;
-  try{await saveLocalSong({...original,lastPlayed:Date.now()});original.lastPlayed=Date.now()}
-  catch(error){console.warn('本地播放历史更新失败',error)}
+  try{await saveLocalSong({...original,lastPlayed:Date.now()});original.lastPlayed=Date.now()}catch(e){console.warn('本地播放历史更新失败',e)}
   return;
  }
- if(!state.user)return;
- state.recordedKey=key(t);
- try{
-  if(t.kind==='private'){
-   const date=new Date().toISOString();
-   const r=await sb.from('radio_tracks').update({last_played_at:date}).eq('id',t.id).eq('user_id',state.user.id);
-   if(!r.error){const x=state.private.find(x=>x.id===t.id);if(x)x.last_played_at=date}
-  }else{
-   const date=new Date().toISOString(),found=state.history.find(h=>h.track_id===t.id);
-   const r=await sb.from('radio_listener_history').upsert({user_id:state.user.id,track_id:t.id,played_at:date,play_count:Math.min((found?.play_count||0)+1,100000000)},{onConflict:'user_id,track_id'});
-   if(!r.error){state.history=state.history.filter(h=>h.track_id!==t.id);state.history.unshift({track_id:t.id,played_at:date,play_count:(found?.play_count||0)+1})}
-  }
- }catch(e){console.warn('播放记录同步失败',e)}
+ if(t.kind!=='public')return;
+ const found=state.history.find(h=>h.track_id===t.id);
+ state.history=[{track_id:t.id,played_at:new Date().toISOString(),play_count:Math.min((found?.play_count||0)+1,100000000)},...state.history.filter(h=>h.track_id!==t.id)].slice(0,100);
+ try{persistPersonal()}catch(e){say('本机播放历史保存失败：'+e.message)}
 }
-function subscribe(){
- if(state.channel)sb.removeChannel(state.channel);
- const channel=sb.channel('ayer-star-music-v080')
-  .on('postgres_changes',{event:'*',schema:'public',table:'radio_publications'},()=>loadAll());
- if(state.user){
-  channel.on('postgres_changes',{event:'*',schema:'public',table:'radio_tracks',filter:'user_id=eq.'+state.user.id},()=>loadAll());
-  channel.on('postgres_changes',{event:'*',schema:'public',table:'radio_listener_playlists',filter:'user_id=eq.'+state.user.id},()=>loadAll());
-  channel.on('postgres_changes',{event:'*',schema:'public',table:'radio_listener_playlist_tracks'},()=>loadAll());
-  channel.on('postgres_changes',{event:'*',schema:'public',table:'radio_public_favorites',filter:'user_id=eq.'+state.user.id},()=>loadAll());
-  channel.on('postgres_changes',{event:'*',schema:'public',table:'radio_listener_history',filter:'user_id=eq.'+state.user.id},()=>loadAll());
-  // Cross-browser favorites/playlists already refresh via Realtime. Playback is restored on login.
- }
- state.channel=channel.subscribe();
-}
-function openAuth(){
- if(!sb){say('当前离线状态无法登录；本机音乐不需要登录。');return}
- $('authDialog').showModal();$('signedIn').hidden=!state.user;$('authForm').hidden=!!state.user;
- $('signedInEmail').textContent=state.user?'已登录：'+(state.user.email||''):''; 
+function openAuth(){goto('profile')}
+function exportPersonal(){
+ try{const payload=JSON.stringify({format:'ayer-radio-personal-v1',personal:readPersonal()},null,2);const u=URL.createObjectURL(new Blob([payload],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='ayer-radio-personal.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(e){say('导出失败：'+e.message)}
 }
 function syncVisualViewport(){
  const vv=window.visualViewport;
@@ -1282,31 +1145,17 @@ function attach(){
  $('detailRepeat').onclick=()=>{state.repeat=!state.repeat;updatePlayer();void saveCloudCheckpoint(true)};
  $('detailQueueBtn').onclick=()=>{closePlayerDetail();$('queueDrawer').hidden=false;renderQueue()};
  $('detailSeek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value)/100*audio.duration};
- $('authForm').onsubmit=async e=>{
-  e.preventDefault();$('signIn').disabled=true;
-  try{safeError(await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}),'登录失败');$('authDialog').close();$('password').value='';await loadAll()}
-  catch(e){say(e.message);alert(e.message)}finally{$('signIn').disabled=false}
- };
- $('signUp').onclick=async()=>{
-  const email=$('email').value.trim(),password=$('password').value;
-  if(!email||password.length<6){say('请填写邮箱及至少 6 位密码。');return}
-  $('signUp').disabled=true;
-  try{
-   const r=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
-   safeError(r,'注册失败');say('注册请求已提交。若启用邮箱验证，请查收邮件完成验证后登录。');
-   alert('注册请求已提交；如收到验证邮件，请先完成邮箱验证。');
-  }catch(e){say(e.message);alert(e.message)}finally{$('signUp').disabled=false}
- };
- $('signOut').onclick=async()=>{await sb.auth.signOut();$('authDialog').close();clearArtObjects();state.current=null;state.playToken++;pausePlayback();audio.removeAttribute('src');audio.load();await loadAll()};
- $('playlistForm').onsubmit=async e=>{
+ $('authForm').onsubmit=e=>e.preventDefault();
+ $('signUp').onclick=null;$('signOut').onclick=null;
+$('playlistForm').onsubmit=async e=>{
   e.preventDefault();if(!requireUser())return;
   const name=$('playlistName').value.trim();if(!name)return;
   const submit=$('playlistForm').querySelector('button[type=submit]');submit.disabled=true;
   try{
-   const r=await sb.from('radio_listener_playlists').insert({name,user_id:state.user.id}).select('id,name,description,created_at').single();
-   const created=safeError(r,'创建歌单');state.playlists.unshift(created);$('playlistDialog').close();$('playlistName').value='';
+   const created={id:crypto.randomUUID(),name,description:'',created_at:new Date().toISOString()};state.playlists.unshift(created);persistPersonal();
+$('playlistDialog').close();$('playlistName').value='';
    if(state.pendingAdd){const pending=state.pendingAdd;state.pendingAdd=null;await addPlaylistTrack(created.id,pending.id)}
-   else{state.view='playlists';render();say('个人在线歌单已创建。')}
+   else{state.view='playlists';render();say('本机歌单已创建。')}
   }catch(e){say(e.message)}finally{submit.disabled=false}
  };
  $('playBtn').onclick=togglePlay;
@@ -1357,8 +1206,8 @@ function attach(){
   const actions={play:requestPlayback,pause:pausePlayback,previoustrack:()=>advance(true),nexttrack:()=>advance(false),seekbackward:details=>seekBy(-(Number(details?.seekOffset)||10)),seekforward:details=>seekBy(Number(details?.seekOffset)||10),seekto:details=>{if(Number.isFinite(details.seekTime)&&Number.isFinite(audio.duration))audio.currentTime=Math.max(0,Math.min(audio.duration,details.seekTime))}};
   for(const [name,fn] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,fn)}catch(_e){}}
  }
- if(sb)sb.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION')return;const next=session?.user?.id||null;if(next!==state.user?.id)queueMicrotask(()=>{clearArtObjects();loadAll()})});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantsPlayback&&(audio.error||audio.paused))scheduleNetworkRecovery();loadAll()}else persistLocalQueue()});
+ // Static edition: no auth listener.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantsPlayback&&(audio.error||audio.paused))scheduleNetworkRecovery();loadAll()}else persistLocalQueue()});
  setInterval(()=>{if(document.visibilityState==='visible')loadAll()},60000);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
