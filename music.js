@@ -185,7 +185,7 @@ function empty(title,description,actionText,fn){
  if(actionText)wrap.append(button(actionText,'primary-btn',fn));box.append(wrap);return box;
 }
 function loggedOut(){
- return empty('登录后开启你的音乐空间','公开音乐无需登录即可播放。账号登录后，收藏、歌单和私人音乐库将在电脑和手机之间同步。','登录 / 注册',openAuth);
+ return empty('本机音乐空间','公开音乐无需登录。收藏、歌单和历史保存在此浏览器。','我的音乐',openAuth);
 }
 function collectionTile(title,subtitle,first,onClick,tag){
  const item=el('div','music-tile album-tile'),cover=button('✦','tile-cover',onClick,title);
@@ -465,7 +465,7 @@ function renderLocal(root){
  panel.append(foot);root.append(panel);
 }
 async function createLocalPlaylist(){
- const value=prompt('为本地歌单命名（不影响云端歌单）');
+ const value=prompt('为本机导入音乐歌单命名');
  if(value===null)return;
  const name=value.trim();
  if(!name||name.length>80){say('本地歌单名称须为 1～80 字符');return}
@@ -511,7 +511,7 @@ async function importLocalFiles(files){
  }catch(error){say('本机导入失败：'+error.message)}
 }
 function renderProfile(root){
- const user=state.user, page=el('div','profile-v2');
+ const user=state.user||{id:'local-device',user_metadata:{display_name:'星音旅人'}}, page=el('div','profile-v2');
  const hero=el('section','profile-v2-hero');
  const banner=el('div','profile-v2-hero-copy');
  banner.append(el('span','profile-v2-eyebrow','✦ AYER STAR MUSIC · TRAVELER ARCHIVE'));
@@ -529,7 +529,7 @@ function renderProfile(root){
  }else intro.append(el('strong','profile-v2-name','从一首歌开始旅程'));
  banner.append(intro);
  const heroActions=el('div','profile-v2-hero-actions');
- heroActions.append(button('导出个人数据','profile-v2-primary',exportPersonal));
+ heroActions.append(button('导出个人数据','profile-v2-primary',exportPersonal),button('导入个人数据','profile-v2-secondary',importPersonal));
  heroActions.append(button(user?'编辑昵称':'探索音乐馆','profile-v2-secondary',user?null:()=>goto('discover')));
  banner.append(heroActions);
  hero.append(banner,avatar);page.append(hero);
@@ -583,7 +583,7 @@ say('旅人昵称已更新。');render();
   item.append(info,el('span','profile-v2-stat-chevron','›'));stats.append(item);
  }
  page.append(stats);
- const localBanner=profileAction('♬','本机离线音乐',state.local.length+' 首在当前设备保存 · 无需云端登录',()=>goto('local'),'private');
+ const localBanner=profileAction('♬','本机离线音乐',state.local.length+' 首在当前设备保存',()=>goto('local'),'private');
  localBanner.classList.add('profile-v2-local-entry');
  page.append(localBanner);
  const overview=el('section','profile-v2-section');
@@ -1069,6 +1069,23 @@ async function recordPlay(){
 function openAuth(){goto('profile')}
 function exportPersonal(){
  try{const payload=JSON.stringify({format:'ayer-radio-personal-v1',personal:readPersonal()},null,2);const u=URL.createObjectURL(new Blob([payload],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='ayer-radio-personal.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(e){say('导出失败：'+e.message)}
+}
+function importPersonal(){
+ const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+ input.onchange=async()=>{try{
+  const file=input.files?.[0];if(!file)return;if(file.size>2*1024*1024)throw Error('备份文件过大');
+  const data=JSON.parse(await file.text()),p=data.personal;
+  if(data.format!=='ayer-radio-personal-v1'||!p||p.version!==1||typeof p.name!=='string'||p.name.length>28||!Array.isArray(p.favorites)||!Array.isArray(p.history)||!Array.isArray(p.playlists)||!Array.isArray(p.items))throw Error('备份格式无效');
+  const validId=x=>typeof x==='string'&&x.length<=100&&x.length>0;
+  const favorites=[...new Set(p.favorites.filter(validId))].slice(0,10000);
+  const history=p.history.filter(h=>h&&validId(h.track_id)&&typeof h.played_at==='string'&&Number.isFinite(Date.parse(h.played_at))).slice(0,100).map(h=>({track_id:h.track_id,played_at:h.played_at,play_count:Math.max(1,Math.min(100000000,Number(h.play_count)||1))}));
+  const playlists=p.playlists.filter(x=>x&&validId(x.id)&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=80).slice(0,500).map(x=>({id:x.id,name:x.name,description:'',created_at:String(x.created_at||'')}));
+  const ids=new Set(playlists.map(x=>x.id));
+  const items=p.items.filter(x=>x&&ids.has(x.playlist_id)&&validId(x.track_id)&&Number.isFinite(Number(x.sort_order))).slice(0,10000).map(x=>({playlist_id:x.playlist_id,track_id:x.track_id,sort_order:Number(x.sort_order)}));
+  if(!confirm('导入备份将替换此浏览器现有收藏、公开音乐歌单及历史，不会删除本机音频。继续？'))return;
+  localStorage.setItem(PERSONAL_KEY,JSON.stringify({version:1,name:p.name,favorites,history,playlists,items}));hydratePersonal();render();updatePlayer();say('个人数据已导入。');
+ }catch(e){say('导入失败：'+e.message)}};
+ input.click();
 }
 function syncVisualViewport(){
  const vv=window.visualViewport;
