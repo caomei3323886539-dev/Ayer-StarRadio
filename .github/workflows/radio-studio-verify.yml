@@ -1,14 +1,5 @@
-name: Radio Studio V2.1 Beta 2
+name: Radio Studio legacy regression (manual only)
 on:
-  push:
-    branches: [migration/radio-static-v2]
-    paths:
-      - 'studio/**'
-      - 'scripts/build-radio-studio.mjs'
-      - 'scripts/test-radio-studio.mjs'
-      - 'scripts/test-radio-catalog.mjs'
-      - 'scripts/apply-radio-metadata-change.mjs'
-      - '.github/workflows/radio-studio-verify.yml'
   workflow_dispatch:
 permissions:
   contents: write
