@@ -96,8 +96,8 @@ test('v0.9.6 recovery respects playback intent and bounded retries',()=>{assert.
 
 test('v0.9.8 fantasy music home uses published songs and responsive rails',()=>{
  assert.match(script,/function renderHome\(root\)/);
- assert.match(script,/ayer-home-tabs/);
- assert.match(script,/ayer-featured-rail/);
+ assert.match(script,/orbit-categories/);
+ assert.match(script,/orbit-feature-grid/);
  assert.match(script,/ayer-recommend/);
  assert.match(script,/sortPublicTracks\(availablePublic\(\),'newest'\)/);
  assert.match(script,/state\.favorites\.has\(t\.id\)/);
@@ -195,64 +195,38 @@ test('offline playback preserves local audio and does not use remote account API
  assert.doesNotMatch(script,/supabase-js|sb\.auth|supabase\.co/);
 });
 
-test('v0.9.9.1 Ayer fantasy homepage keeps live controls and new decorative assets',()=>{
- assert.match(script,/ayer-illustrated-hero/);
- assert.match(script,/ayer-hero-message/);
- assert.match(script,/ayer-hero-buttons/);
- assert.match(script,/goto\('discover'\)/);
- assert.match(script,/goto\('local'\)/);
- assert.match(css,/url\('\.\/assets\/ayer-home-sky\.svg'\)/);
- assert.match(css,/\.ayer-hero-primary/);
- assert.match(css,/\.ayer-feature-medallion/);
- assert.match(serviceWorker,/assets\/ayer-home-sky\.svg/);
- assert.match(script,/sortPublicTracks\(availablePublic\(\),'newest'\)/);
+test('orbit homepage pairs live controls with separate artwork',()=>{
+ assert.match(script,/orbit-hero-copy/);
+ assert.match(script,/立即播放/);
+ assert.match(script,/start\(featured,songs\)/);
+ assert.match(script,/\['discover','探索音乐馆'/);
+ assert.match(script,/\['local','本机音乐'/);
+ assert.match(css,/url\('\.\/assets\/orbit-home-hero\.webp'\)/);
+ assert.match(html,/rel="preload" as="image" href="\.\/assets\/orbit-home-hero\.webp"/);
 });
-
-test('v0.9.9.2 high-detail sky-hall illustrated musician remains decorative',()=>{
- const harp=read('assets/ayer-harpist.svg');
- assert.match(harp,/<svg[^>]*viewBox="0 0 460 520"/);
- assert.match(harp,/竖琴/);
- assert.match(harp,/id="harp"/);
- assert.match(script,/ayer-hero-musician/);
- assert.match(script,/heroineArtwork\.src='\.\/assets\/ayer-harpist\.svg'/);
- assert.match(script,/heroine\.setAttribute\('aria-hidden','true'\)/);
- assert.match(script,/hero\.append\(heroSky,ornamental,heroine,heroContent\)/);
- assert.match(css,/\.ayer-hero-musician\{/);
- assert.match(css,/\.ayer-hero-ornaments/);
- assert.match(css,/\.topbar \.pill\.accent/);
- assert.match(css,/\.player \.disc-wrap/);
- assert.match(serviceWorker,/assets\/ayer-harpist\.svg/);
+test('all four optimized original raster layers ship and precache',()=>{
+ for(const k of ['hero','latest','valley','profile']){
+  const path='assets/orbit-home-'+k+'.webp',img=fs.readFileSync(path);
+  assert.equal(img.toString('ascii',0,4),'RIFF');assert.equal(img.toString('ascii',8,12),'WEBP');
+  assert.ok(img.length>1000&&img.length<110000);
+  for(const source of [serviceWorker,read('scripts/build-radio-release.mjs'),read('scripts/build-radio-pages.mjs')])assert.ok(source.includes(path));
+ }
 });
-
-test('v0.9.9.3 original harpist artwork replaces vector only after successful load',()=>{
- assert.match(script,/officialBanner\.src='\.\/assets\/ayer_home_harpist\.webp'/);
- assert.match(script,/officialBanner\.onload=\(\)=>/);
- assert.match(script,/officialBanner\.onerror=\(\)=>/);
- assert.match(script,/hero\.classList\.add\('ayer-original-art-ready'\)/);
- assert.match(css,/\.ayer-illustrated-hero\.ayer-original-art-ready/);
- assert.match(css,/\.ayer-original-art-ready \.ayer-hero-musician\{display:none\}/);
- assert.match(css,/url\('\.\/assets\/ayer_home_harpist\.webp'\)/);
- assert.match(script,/heroineArtwork\.src='\.\/assets\/ayer-harpist\.svg'/);
-});
-
-test('production harpist WebP remains valid and optionally cached after load',()=>{
- const art=fs.readFileSync('assets/ayer_home_harpist.webp');
- assert.ok(art.length>100000&&art.length<600000,'Expected optimized original painting');
- assert.equal(art.toString('ascii',0,4),'RIFF');assert.equal(art.toString('ascii',8,12),'WEBP');
- assert.match(script,/officialBanner\.src='\.\/assets\/ayer_home_harpist\.webp'/);
- assert.match(css,/\.ayer-illustrated-hero\.ayer-original-art-ready/);
- assert.ok(serviceWorker.includes("rel==='assets/ayer_home_harpist.webp'"));
-});
-
-test('v0.9.9.4 preserves the full banner and caches only versioned public covers',()=>{
- assert.match(css,/aspect-ratio:3\/1;background:url\('\.\/assets\/ayer_home_harpist\.webp'\) center\/contain/);
+test('cover caching still isolates versioned public track art',()=>{
  assert.match(script,/const COVER_CACHE='ayer-public-cover-v1'/);
  assert.match(script,/coverPending\.has\(k\)/);
  assert.match(script,/if\(hit\)return await hit\.blob\(\)/);
  assert.match(script,/holder\.dataset\.coverIdentity!==identity/);
  assert.match(script,/img\.loading='eager'/);
  assert.match(script,/if\(epoch!==coverEpoch\)return null/);
- assert.match(html,/rel="preload" as="image" href="\.\/assets\/ayer_home_harpist\.webp"/);
+});
+test('press animation clears on release, scroll, and interruption without intercepting native clicks',()=>{
+ const press=script.split('function attachPressFeedback(){')[1].split('function attach(){')[0];
+ for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','blur','pagehide'])assert.ok(press.includes(event));
+ assert.match(press,/passive:true/);assert.doesNotMatch(press,/preventDefault|stopPropagation|navigator\.vibrate/);
+ assert.match(css,/-webkit-tap-highlight-color:transparent/);
+ assert.match(css,/\.radio-pressing\{scale:\.965;filter/);
+ assert.match(css,/\.radio-pressing\{scale:1;filter:brightness\(\.86\)/);
 });
 
 test('v0.9.9.5 overlays the title onto the original art without a separate pale panel',()=>{
@@ -286,4 +260,10 @@ test('v0.9.9.7 removes rectangular tap feedback',()=>{assert.ok(css.includes('-w
 
 test('v0.9.9.8 removes baked navigation silhouettes',()=>{assert.ok(!css.includes("background:url('./assets/ayer-bottom-nav.webp')"));assert.ok(css.includes('decorative background contains no baked-in labels or icons'))});
 
-test('v0.9.9.9 uses exactly five independent fantasy icons and a clean frame',()=>{const nav=html.match(/<nav class="mobile-nav ayer-celestial-nav"[\s\S]*?<\/nav>/)[0];assert.equal((nav.match(/class="ayer-nav-art"/g)||[]).length,5);for(const name of ['home','discover','playlists','favorites','profile']){assert.ok(nav.includes('assets/nav-'+name+'.svg'));assert.ok(serviceWorker.includes('assets/nav-'+name+'.svg'));assert.ok(read('assets/nav-'+name+'.svg').includes('<svg'))}assert.ok(css.includes("background:url('./assets/nav-frame.svg')"));assert.ok(!serviceWorker.includes('assets/ayer-bottom-nav.webp'))});
+test('orbit navigation has five named destinations and a distinct selected state',()=>{
+ const nav=html.match(/<nav class="mobile-nav ayer-celestial-nav"[\s\S]*?<\/nav>/)[0];
+ assert.equal((nav.match(/class="ayer-nav-art"/g)||[]).length,5);
+ assert.equal((nav.match(/<svg /g)||[]).length,5);
+ for(const name of ['home','discover','playlists','favorites','profile'])assert.ok(nav.includes('data-view="'+name+'"'));
+ assert.match(css,/button\.active:active\{background:radial-gradient\(ellipse at center/);
+});

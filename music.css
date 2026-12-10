@@ -1063,3 +1063,119 @@ body.detail-open{overflow:hidden}
 @media(max-height:480px) and (orientation:landscape){.player-detail.radio-orbit{--orbit-disc:min(43vw,46dvh,220px);--orbit-content:min(93%,590px)}}
 
 .player-detail.radio-orbit:not(.mode-lyrics) .lyric-lines{display:none!important}
+
+/* Orbit home: artwork, lettering, and hit targets are separate at every size. */
+body:has(.orbit-home){background:linear-gradient(155deg,#eef6ff,#f3f9ff 72%,#e9f3fd)}
+.orbit-home{--orbit-ink:#173c65;--orbit-serif:Georgia,"Songti SC","Noto Serif SC",serif;color:var(--orbit-ink)}
+.orbit-home::before{content:none}
+.orbit-hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(260px,29vw,392px);overflow:hidden;border-radius:19px;background:linear-gradient(135deg,#a9cdf4,#deefff 61%,#d5e8fc)}
+.orbit-hero::before{content:"";z-index:-1;position:absolute;inset:0 0 0 27%;background:url('./assets/orbit-home-hero.webp') center 43%/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 32%);pointer-events:none}
+.orbit-hero-copy{max-width:59%;padding:24px clamp(25px,5%,62px);color:#123759}
+.orbit-kicker{display:flex;align-items:center;gap:8px;font-size:clamp(12px,1.5vw,17px);font-weight:640;letter-spacing:.12em}
+.orbit-kicker::before{content:"";background:#366aa1;width:1px;height:1.1em}
+.orbit-hero h1{font:italic 650 clamp(36px,6vw,92px)/1.01 var(--orbit-serif);letter-spacing:-.03em;margin:7px 0 6px;overflow-wrap:anywhere}
+.orbit-hero p{margin:0 0 20px;font-size:clamp(13px,1.75vw,19px);letter-spacing:.09em;line-height:1.4}
+.orbit-hero-play{display:inline-flex;gap:6px;align-items:center;min-height:44px;border:0;border-radius:999px;padding:7px 17px;background:linear-gradient(105deg,#207ec2,#205e9f);color:#fff;font-weight:720;font-size:14px;box-shadow:0 4px 10px #2466a42b;white-space:nowrap}
+.orbit-hero-play svg,.orbit-feature-caption svg{width:20px;height:20px;flex-shrink:0}
+.orbit-shortcuts,.orbit-categories{display:flex;align-items:stretch;position:relative}
+.orbit-shortcuts{background:#f7fbffa8;border-bottom:1px solid #c9e2f4;border-radius:0 0 14px 14px;padding:4px 0}
+.orbit-shortcuts button,.orbit-categories button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;flex:1;border:0;border-radius:13px;background:transparent;min-height:45px;color:#244d73;font-weight:650;font-size:15px}
+.orbit-shortcuts button + button::before{content:"";position:absolute;left:0;width:1px;height:17px;background:#c2daed}
+.orbit-shortcuts svg{width:23px;height:23px;flex-shrink:0}
+.orbit-discover,.orbit-home .section{margin:21px 0 0}
+.orbit-home .section-heading{margin-bottom:13px;padding-bottom:0;gap:8px;overflow:visible}
+.orbit-home .section-heading::before{color:#427bb4;font-size:21px}
+.orbit-home .section-heading::after{content:none}
+.orbit-home .section-heading h2{color:#183d65;font:650 clamp(22px,3vw,34px)/1.28 var(--orbit-serif);letter-spacing:.04em}
+.orbit-discover .section-heading{isolation:isolate}
+.orbit-discover .section-heading>div::after{content:"";position:absolute;width:146px;height:19px;left:min(44%,250px);bottom:0;transform:rotate(-13deg);border-bottom:1px solid #83abd2;border-radius:50%;opacity:.8;z-index:-1;pointer-events:none}
+.orbit-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.orbit-feature{display:block;min-width:0;padding:0;border:0;border-radius:13px;background:none;text-align:left;color:#234a71}
+.orbit-feature img{display:block;width:100%;height:auto;object-fit:cover;aspect-ratio:1.62;border-radius:11px;background:#dceefc}
+.orbit-feature-caption{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:7px 2px 3px;min-height:38px}
+.orbit-feature-caption strong{font:650 clamp(13px,2.1vw,22px)/1.24 var(--orbit-serif)}
+.orbit-feature-caption svg{width:17px;height:17px}
+.orbit-home .orbit-recommend .list{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.orbit-home .orbit-recommend .track-row{padding:7px 0;gap:10px;border-bottom:1px solid #c9dff0}
+.orbit-recommend .track-number{display:none}
+.orbit-home .orbit-recommend .track-cover{border:0}
+.orbit-home .orbit-recommend .track-desc small{font-size:11px}
+.orbit-categories{gap:6px;margin:20px 0 0}
+.orbit-categories button{border:1px solid #d5e5f4;background:#f6faff;font-size:12px}
+.topbar #accountBtn img{display:none}
+@media(min-width:901px){
+ .orbit-feature img{max-height:clamp(170px,19vw,335px)}
+ .orbit-home .section{margin-top:26px}
+}
+@media(max-width:900px){
+ :root{--nav-height:calc(63px + env(safe-area-inset-bottom,0px))}
+ .topbar{gap:5px;padding:4px 13px;min-height:57px;background:#ebf5fff3;border-color:#dcebf7;box-shadow:none}
+ .topbar .orbit-masthead{display:flex!important;flex:1 1 auto;justify-content:flex-start;gap:6px;min-width:0;border:0;background:none;padding:0;color:#173e68;text-align:left}
+ .orbit-masthead .orbit-logo{flex:none;width:44px;height:38px}
+ .orbit-masthead>span{font:700 20px/1.04 Georgia,"Songti SC","Noto Serif SC",serif;white-space:nowrap}
+ .orbit-masthead small{display:block;margin-top:4px;font-size:8px;letter-spacing:.18em;color:#4e76a5}
+ .topbar .mobile-search-toggle{order:2;color:#225384}
+ .mobile-search-toggle svg{width:23px;height:23px}
+ .topbar .account-actions{order:3;flex:0 0 44px;margin:0}
+ .topbar #accountBtn{display:grid;place-items:center;width:44px;min-width:44px;height:44px;margin:0;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:50%}
+ .topbar #accountBtn span{display:none}
+ .topbar #accountBtn img{display:block;width:34px;height:34px;border-radius:50%;object-fit:cover}
+ .content:has(.orbit-home){padding:0 14px 16px}
+ .orbit-hero{margin-inline:-14px;min-height:clamp(192px,48vw,288px);border-radius:0}
+ .orbit-hero::before{inset-inline-start:29%;background-position:67% center;mask-image:linear-gradient(90deg,transparent,#000 24%)}
+ .orbit-hero-copy{padding:17px 0 17px 17px;max-width:58%}
+ .orbit-hero h1{font-size:clamp(33px,8.6vw,67px)}
+ .orbit-hero p{margin-bottom:13px}
+ .orbit-hero-play{font-size:13px;padding-inline:13px}
+ .orbit-shortcuts{margin-inline:-14px}
+ .orbit-shortcuts button{font-size:14px}
+ .orbit-discover,.orbit-home .section{margin-top:18px}
+ .orbit-home .section-heading{margin-bottom:9px}
+ .orbit-home .section-heading h2{font-size:clamp(20px,5.05vw,26px)}
+ .orbit-home .section-heading button{font-size:11px}
+ .orbit-feature-grid{gap:10px}
+ .orbit-feature img{border-radius:9px}
+ .mobile-nav.ayer-celestial-nav{border:0!important;border-radius:0;background:#eef6fff7!important;box-shadow:none;padding:3px 7px calc(3px + env(safe-area-inset-bottom,0px))!important}
+ .mobile-nav.ayer-celestial-nav::before,.mobile-nav.ayer-celestial-nav::after,.mobile-nav.ayer-celestial-nav button.active::after{content:none}
+ .mobile-nav.ayer-celestial-nav button{background:transparent!important;border:0;color:#28537b;gap:3px}
+ .mobile-nav.ayer-celestial-nav button .ayer-nav-art{width:42px;height:27px;color:#325f89;text-shadow:none;transition:none}
+ .mobile-nav.ayer-celestial-nav button .ayer-nav-art svg{width:23px;height:23px}
+ .mobile-nav.ayer-celestial-nav button .ayer-nav-label{font:500 12px/1.1 system-ui,sans-serif;color:#2c507c;text-shadow:none}
+ .mobile-nav.ayer-celestial-nav button.active,.mobile-nav.ayer-celestial-nav button.active:active{background:radial-gradient(ellipse at center,#cce5fc 0 32%,transparent 74%)!important}
+ .mobile-nav.ayer-celestial-nav button.active .ayer-nav-art{color:#1d5f9b}
+ .mobile-nav.ayer-celestial-nav button.active .ayer-nav-label{font-weight:740;color:#1d5f9b}
+ .mobile-nav.ayer-celestial-nav button:active span:first-child{transform:none;filter:none}
+ .player{height:61px;min-height:61px;border:1px solid #fafdff!important;border-radius:999px!important;background:linear-gradient(110deg,#f9fcfff7,#e7f3fff7)!important;box-shadow:0 6px 17px #3b75a320!important;padding:5px 12px!important}
+ .player .disc-wrap,.player .disc-wrap .vinyl{width:43px;height:43px}.player .disc-wrap{flex-basis:43px}
+ .player .player-meta strong{font-size:13px}
+ .player .player-meta span{font-size:10px}
+ .player .play-main,.player .play-main:focus-visible{border:0;box-shadow:0 2px 7px #467cad2b}
+ .player .mini-progress{left:51px;right:19px;bottom:3px;height:2px}
+ .player .mini-progress-fill{background:#3288c9}
+ .drawer{bottom:calc(var(--visual-bottom,0px) + var(--nav-height) + 75px)!important}
+ .workspace{padding-bottom:calc(var(--nav-height) + 77px)}
+}
+@media(max-width:365px){
+ .orbit-home .orbit-recommend .track-row{gap:6px}
+ .orbit-home .orbit-recommend .track-actions{gap:1px}
+ .orbit-home .orbit-recommend .mini-action{min-width:28px}
+ .player .player-meta strong{font-size:12px}
+}
+
+/* A press changes the control itself, never the rectangular browser tap tint. */
+:root,body *{-webkit-tap-highlight-color:transparent}
+:is(button,a[href],[role="button"],summary){touch-action:manipulation;transition:scale var(--press-ms,180ms) cubic-bezier(.2,.74,.28,1.28),filter var(--press-color-ms,120ms) ease!important}
+:is(button,a[href],[role="button"],summary).radio-pressing{scale:.965;filter:brightness(.94);--press-ms:65ms;--press-color-ms:65ms}
+:is(.orbit-hero-play,.play-main,.icon-btn,.mini-action).radio-pressing{scale:.92}
+.player-song[role="button"]{border-radius:999px}
+[role="button"]:focus-visible,summary:focus-visible{outline:2px solid #237aba;outline-offset:3px}
+@media(hover:none){
+ .icon-btn:not(.radio-pressing):hover,.player-open:hover{background-color:transparent}
+ .icon-btn{border-radius:999px}
+ .side-nav button:not(.active):hover{background:none}
+ .music-tile:hover,.profile-v2-stat:hover,.profile-v2-action:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(button,a[href],[role="button"],summary).radio-pressing{scale:1;filter:brightness(.86);transition:none!important}
+}
+@media(max-width:900px){.orbit-home .ayer-album-rail{margin-right:-14px}}

@@ -195,7 +195,7 @@ function collectionTile(title,subtitle,first,onClick,tag){
  return item;
 }
 function tile(t){
- const item=el('div','music-tile'),cover=button('✦','tile-cover',()=>start(t), '播放 '+t.title),p=button('▶','tile-play',()=>start(t),'播放');
+ const item=el('div','music-tile'),cover=button('✦','tile-cover',()=>start(t), '播放 '+t.title),p=el('span','tile-play','▶');p.setAttribute('aria-hidden','true');
  cover.append(p);setArt(t,cover);
  const fav=button(isLiked(t)?'♥':'♡','mini-action'+(isLiked(t)?' active':''),()=>toggleFavorite(t),'收藏');
  fav.setAttribute('aria-label',isLiked(t)?'取消收藏':'收藏');
@@ -235,77 +235,61 @@ function rowList(arr){
  const root=el('div','list');arr.forEach((t,i)=>root.append(row(t,i,arr)));return root;
 }
 function tiles(arr){const root=el('div','tiles');for(const t of arr)root.append(tile(t));return root}
+const HOME_ICONS={
+ play:'<path fill="currentColor" stroke="none" d="M8 4.5v15l12-7.5Z"/>',
+ headphones:'<path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14h3v6H4a1 1 0 0 1-1-1Zm18 0h-3v6h2a1 1 0 0 0 1-1Z"/>',
+ folder:'<path d="M3 6h7l2 3h9v11H3Zm0 7h18"/>',
+ arrow:'<path d="M3 12h17m-6-6 6 6-6 6"/>'
+};
+function homeIcon(name){
+ const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');
+ for(const [attr,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.65','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))icon.setAttribute(attr,value);
+ icon.innerHTML=HOME_ICONS[name];return icon;
+}
 function renderHome(root){
  const songs=sortPublicTracks(availablePublic(),'newest');
  const albums=groupBy(songs,albumName);
  const creators=groupBy(songs,displayName);
  const localSongs=availableLocal();
- const page=el('div','ayer-home');
- const top=el('div','ayer-home-top');
- const hero=el('section','ayer-illustrated-hero');
- const heroSky=el('div','ayer-hero-sky');
- heroSky.setAttribute('aria-hidden','true');
- // The approved original illustration is preferred; the previous vector remains a
- // non-blocking fallback until the binary asset is available on GitHub Pages.
- const officialBanner=new Image();
- officialBanner.decoding='async';
- officialBanner.onload=()=>{if(hero.isConnected)hero.classList.add('ayer-original-art-ready')};
- officialBanner.onerror=()=>{if(hero.isConnected)hero.classList.remove('ayer-original-art-ready')};
- officialBanner.src='./assets/ayer_home_harpist.webp';
- const heroine=el('div','ayer-hero-musician');
- heroine.setAttribute('aria-hidden','true');
- const heroineArtwork=el('img');
- heroineArtwork.alt='';
- heroineArtwork.decoding='async';
- heroineArtwork.src='./assets/ayer-harpist.svg';
- heroine.append(heroineArtwork);
- const ornamental=el('div','ayer-hero-ornaments');
- ornamental.setAttribute('aria-hidden','true');
- ornamental.append(el('span','','✦'),el('span','','✧'),el('span','','✦'));
- const heroContent=el('div','ayer-hero-message');
- heroContent.append(el('span','ayer-hero-kicker','✦ AYER STAR MUSIC · 艾耶尔大陆'),
-  el('h1','','让每一段旅程，都有自己的旋律'),
-  el('p','','听见神之谷的风、沙海尽头的祈愿，还有旅途中每一份温柔的约定。'));
- const heroActions=el('div','ayer-hero-buttons');
- heroActions.append(button('♫ 探索音乐馆','ayer-hero-primary',()=>goto('discover')),
-  button('✧ 本机音乐','ayer-hero-secondary',()=>goto('local')));
- heroContent.append(heroActions);
- const heroFoot=el('div','ayer-hero-foot');
- heroFoot.append(el('span','','✧ SKY HALL · MUSIC JOURNEY'),el('span','','✦ ✦ ✦'));
- heroContent.append(heroFoot);
- hero.append(heroSky,ornamental,heroine,heroContent);
- top.append(hero);
- const tabs=el('nav','ayer-home-tabs');tabs.setAttribute('aria-label','主页音乐分类');
- const categories=[['home','推荐'],['discover','音乐'],['albums','专辑'],['artists','创作者'],['favorites','心动']];
- for(const [view,label] of categories){const tab=button(label,view==='home'?'is-current':'',()=>goto(view));if(view==='home')tab.setAttribute('aria-current','page');tabs.append(tab)}
- top.append(tabs);page.append(top);
- const carousel=el('section','ayer-featured');
- carousel.append(heading('探索今日星音','EXPLORE TODAY\'S STAR MUSIC'));
- const rail=el('div','ayer-featured-rail');
+ const page=el('div','ayer-home orbit-home');
+ const featured=songs.find(t=>/^Everblue$/i.test(t.title.trim()))||songs[0];
+ const hero=el('section','orbit-hero'),heroContent=el('div','orbit-hero-copy');
+ heroContent.append(el('span','orbit-kicker','今日主打'),el('h1','',featured?.title||'星音电台'),
+  el('p','',featured&&/^Everblue$/i.test(featured.title.trim())?'星界档案 OST':featured?albumName(featured):'艾耶尔大陆原创音乐'));
+ const heroPlay=button(featured?'立即播放':'探索音乐馆','orbit-hero-play',()=>featured?start(featured,songs):goto('discover'));
+ heroPlay.prepend(homeIcon(featured?'play':'headphones'));
+ heroContent.append(heroPlay);hero.append(heroContent);page.append(hero);
+ const shortcuts=el('nav','orbit-shortcuts');shortcuts.setAttribute('aria-label','音乐快捷入口');
+ for(const [view,label,icon] of [['discover','探索音乐馆','headphones'],['local','本机音乐','folder']]){
+  const link=button(label,'',()=>goto(view));link.prepend(homeIcon(icon));shortcuts.append(link);
+ }
+ page.append(shortcuts);
+ const carousel=el('section','orbit-discover');
+ carousel.append(heading('探索今日星音',''));
+ const rail=el('div','orbit-feature-grid');
  const cards=[
-  {title:'最新星音',subtitle:'刚刚来到音乐馆的旋律',track:songs[0],view:'discover',kind:'latest'},
-  {title:'神之谷 · 云端漫游',subtitle:'穿过天空与浮岛的音乐旅程',track:songs.find(t=>/神之谷|神女|天空|星|sky/i.test(t.title+' '+albumName(t)))||songs[1],view:'albums',kind:'valley'},
-  {title:'萨德尔 · 沙海回响',subtitle:'在沙漠的尽头听见约定',track:songs.find(t=>/萨德尔|砂|沙|ともだち/i.test(t.title+' '+albumName(t)))||songs[2],view:'discover',kind:'desert'}
+  {title:'最新星音',kind:'latest',track:songs[0],view:'discover'},
+  {title:'神之谷 · 云端漫游',kind:'valley',track:songs.find(t=>/神之谷|神女|天空|星|sky/i.test(t.title+' '+albumName(t)))||songs[1],view:'albums'}
  ];
- for(const card of cards){
-  const item=button('','ayer-feature-card '+card.kind,()=>{if(card.track)start(card.track,songs);else goto(card.view)});
-  item.setAttribute('aria-label',card.title+(card.track?'，播放 '+card.track.title:'，浏览音乐馆'));
-  const artworkBox=el('div','ayer-feature-art','✦');
-  if(card.track)setArt(card.track,artworkBox);
-  const overlay=el('div','ayer-feature-copy');
-  const emblem=el('span','ayer-feature-emblem','✧');
-  emblem.setAttribute('aria-hidden','true');
-  item.append(emblem);
-  overlay.append(el('span','ayer-feature-medallion','✦'));
-  overlay.append(el('small','',card.subtitle),el('strong','',card.title),el('span','',card.track?card.track.title:'等待新的正式发布歌曲'));
-  item.append(artworkBox,overlay);rail.append(item);
+ for(const {title,kind,track,view} of cards){
+  const item=button('','orbit-feature',()=>track?start(track,songs):goto(view));
+  item.setAttribute('aria-label',title+(track?'，播放 '+track.title:'，浏览音乐馆'));
+  const art=el('img');art.src='./assets/orbit-home-'+kind+'.webp';art.alt='';art.width=392;art.height=250;art.decoding='async';
+  const caption=el('span','orbit-feature-caption');caption.append(el('strong','',title),homeIcon('arrow'));
+  item.append(art,caption);rail.append(item);
  }
  carousel.append(rail);page.append(carousel);
- const rec=el('section','ayer-recommend section');
- rec.append(heading('根据你的喜爱探索星音','FOR YOU IN AYER CONTINENT','查看全部',()=>goto('discover')));
+ const rec=el('section','ayer-recommend orbit-recommend section');
+ rec.append(heading('为你推荐','', '查看全部',()=>goto('discover')));
  const liked=state.user?songs.filter(t=>state.favorites.has(t.id)):[];
- const recTracks=[...liked,...songs.filter(t=>!liked.some(x=>key(x)===key(t)))].slice(0,6);
- rec.append(recTracks.length?rowList(recTracks):empty('期待第一首公开旋律','管理员正式发布歌曲后，音乐会出现在这里。'));page.append(rec);
+ const preferred=[...liked,...(featured?[featured]:[]),...songs];
+ const recTracks=Array.from(new Map(preferred.map(t=>[key(t),t])).values()).slice(0,6);
+ rec.append(recTracks.length?rowList(recTracks):empty('期待第一首公开旋律','正式发布的歌曲会出现在这里。'));page.append(rec);
+ const categories=el('nav','orbit-categories');categories.setAttribute('aria-label','更多音乐分类');
+ for(const [view,label] of [['albums','专辑'],['artists','创作者'],['favorites','心动'],['recent','最近播放']]){
+  categories.append(button(label,'',()=>goto(view)));
+ }
+ page.append(categories);
  const newSection=el('section','ayer-recommend section');
  newSection.append(heading('最近来到音乐馆',songs.length+' 首已正式发布的歌曲','全部音乐',()=>goto('discover')));
  newSection.append(songs.length?rowList(songs.slice(0,5)):empty('音乐馆正在准备中','私人曲目不会出现在公开主页。'));page.append(newSection);
@@ -743,7 +727,7 @@ let personalHydrated=false;
 async function loadAll(){
  const token=++state.loadToken;
  if(!personalHydrated){hydratePersonal();personalHydrated=true}
- $('connection').textContent='GitHub 音乐馆';$('accountBtn').textContent='我的音乐';
+ $('connection').textContent='GitHub 音乐馆';
  try{
   const response=await fetch('./data/tracks.json',{cache:'no-cache'});
   if(!response.ok)throw Error('音乐目录尚未就绪');
@@ -1132,7 +1116,30 @@ function closePlayerDetail(){
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
  detailCloseTimer=setTimeout(finish,420);
 }
+// Follow the physical gesture without preventing native scroll, click or keyboard behavior.
+function attachPressFeedback(){
+ const selector='button, a[href], [role="button"], summary';
+ let press=null;
+ const clear=event=>{
+  if(!press||(event?.pointerId!=null&&event.pointerId!==press.id))return;
+  press.target.classList.remove('radio-pressing');press=null;
+ };
+ document.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  clear();
+  const target=event.target.closest?.(selector);
+  if(!target||target.matches(':disabled,[aria-disabled="true"]')||event.target.closest('input,textarea,select'))return;
+  press={id:event.pointerId,x:event.clientX,y:event.clientY,target};
+  target.classList.add('radio-pressing');
+ },{passive:true,capture:true});
+ document.addEventListener('pointermove',event=>{
+  if(press&&event.pointerId===press.id&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>10)clear(event);
+ },{passive:true,capture:true});
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,clear,{passive:true,capture:true});
+ window.addEventListener('blur',()=>clear());window.addEventListener('pagehide',()=>clear());
+}
 function attach(){
+ attachPressFeedback();
  syncVisualViewport();
  if(window.visualViewport){
   window.visualViewport.addEventListener('resize',syncVisualViewport,{passive:true});

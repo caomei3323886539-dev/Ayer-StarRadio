@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 const out=path.resolve('dist-radio-pages');
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
-const required=['index.html','music.html','music.js','music.css','local-library.js','sw.js','manifest.webmanifest','icon.svg','cloud.html','public.html','data/tracks.json','assets/ayer-home-sky.svg','assets/ayer-harpist.svg','assets/nav-frame.svg','assets/nav-home.svg','assets/nav-discover.svg','assets/nav-playlists.svg','assets/nav-favorites.svg','assets/nav-profile.svg'];
+const required=['index.html','music.html','music.js','music.css','local-library.js','sw.js','manifest.webmanifest','icon.svg','cloud.html','public.html','data/tracks.json','assets/ayer-home-sky.svg','assets/ayer-harpist.svg','assets/nav-frame.svg','assets/nav-home.svg','assets/nav-discover.svg','assets/nav-playlists.svg','assets/nav-favorites.svg','assets/nav-profile.svg','assets/orbit-home-hero.webp','assets/orbit-home-latest.webp','assets/orbit-home-valley.webp','assets/orbit-home-profile.webp'];
 const catalog=JSON.parse(await readFile('data/tracks.json','utf8'));
 if(catalog.schema_version!==1||catalog.tracks.length<1)throw Error('Unexpected public catalog');
 for(const t of catalog.tracks)for(const k of ['audio','cover']){
