@@ -71,7 +71,7 @@ $('editor').addEventListener('submit',async e=>{
  try{
   const m=manifest(),a=audio,c=cover;status('正在生成发布包，请勿关闭页面…');
   const result=await zip([['music/'+m.track_id+'.'+m.audio_ext,a],['covers/'+m.track_id+'.'+m.cover_ext,c],['releases/pending/'+m.track_id+'.json',new Blob([JSON.stringify(m,null,2)+'\n'])]]);
-  download(result,'radio-release-'+m.track_id+'.zip');status('发布包已生成 · '+formatBytes(result.size)+'。解压后按目录提交至 GitHub，尚未上传。');
+  download(result,'radio-release-'+m.track_id+'.zip');status('发布包已生成 · '+formatBytes(result.size)+'。无需解压，通过提交与发布页面提交完整 ZIP，尚未上传。');
  }catch(err){status(err.message,true)}finally{busy=false;for(const c of controls)c.disabled=false}
 });
 async function catalog(){try{const r=await fetch('../data/tracks.json',{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();if(d.schema_version!==1||!Array.isArray(d.tracks))throw Error();const tracks=d.tracks.filter(t=>t.published===true);$('catalogStatus').textContent=tracks.length+' 首正式公开曲目';$('catalog').replaceChildren(...tracks.map(t=>{const li=document.createElement('li');li.textContent=t.title;return li}))}catch{$('catalogStatus').textContent='目录暂不可用，本机编辑仍可使用。'}}

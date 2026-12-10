@@ -1,6 +1,6 @@
 {
-  "version": "2.1.0-beta.3.1",
-  "source_commit": "4087b8fbae09814d8c3c25091af48480b669f167",
+  "version": "2.1.0",
+  "source_commit": "edae9dd0ac2eb77aa941e71fefc1ee732741b5b1",
   "tracks": 13,
   "media_bytes": 160372118
 }
