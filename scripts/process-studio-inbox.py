@@ -19,7 +19,7 @@ def run(script,work,*args):
     subprocess.run(['node',str(ROOT/script),*map(str,args)],cwd=work,check=True)
 
 def unpack(file,work,ident):
-    require(file.stat().st_size<2*LIMIT+META,'Release ZIP too large')
+    require(file.stat().st_size<LIMIT,'Release ZIP too large')
     with zipfile.ZipFile(file) as z:
         entries=z.infolist()
         require(len(entries)==3 and len({e.filename for e in entries})==3,'Exactly three unique entries required')
@@ -45,6 +45,8 @@ def unpack(file,work,ident):
         (work/manifest).unlink()
 
 def process(work,inbox):
+    pending=work/'releases/pending'
+    require(not pending.exists() or not any(pending.glob('*.json')),'Legacy pending manifests must be reviewed separately')
     catalog=work/'data/tracks.json'
     doc=json.loads(catalog.read_text())
     ledger=doc.get('studio_release_ledger',{})
@@ -57,7 +59,7 @@ def process(work,inbox):
         release=re.fullmatch(r'radio-release-('+UUID+r')\.zip',f.name)
         change=re.fullmatch(r'radio-metadata-('+UUID+r')(?:-[0-9a-f]{12})?\.json',f.name)
         require(release or change,'Invalid submission filename: '+f.name)
-        require(f.stat().st_size<(2*LIMIT+META if release else META),'Submission exceeds size limit')
+        require(f.stat().st_size<(LIMIT if release else META),'Submission exceeds size limit')
         sha=digest(f)
         if f.name in ledger:
             require(ledger[f.name]==sha,'Published submission changed: '+f.name)
