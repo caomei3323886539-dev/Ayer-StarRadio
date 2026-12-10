@@ -1,7 +1,7 @@
 /* Astral Radio Engine V2.0 Beta 3: scoped shell + catalog; audio streams bypass cache. */
 const BASE=new URL(self.registration.scope);
 const PREFIX='ayer-star-radio-static-'+encodeURIComponent(BASE.pathname)+'-';
-const CACHE=PREFIX+'v2-cc3568c4f14e';
+const CACHE=PREFIX+'v2-94f8552342a7';
 const SHELL=['./index.html','./music.html','./music.css?v=0999','./music.js?v=static2b2','./local-library.js?v=0994','./assets/ayer-home-sky.svg','./assets/ayer-harpist.svg','./assets/nav-frame.svg','./assets/nav-home.svg','./assets/nav-discover.svg','./assets/nav-playlists.svg','./assets/nav-favorites.svg','./assets/nav-profile.svg','./manifest.webmanifest','./icon.svg','./data/tracks.json','./version.json','./cloud.html','./public.html'];
 const absolute=p=>new URL(p,BASE).href;
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(absolute))).then(()=>self.skipWaiting())));
