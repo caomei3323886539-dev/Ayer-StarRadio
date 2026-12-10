@@ -1,4 +1,4 @@
-name: Radio Studio V2.1 Beta 1
+name: Radio Studio V2.1 Beta 2
 on:
   push:
     branches: [migration/radio-static-v2]
@@ -6,6 +6,8 @@ on:
       - 'studio/**'
       - 'scripts/build-radio-studio.mjs'
       - 'scripts/test-radio-studio.mjs'
+      - 'scripts/test-radio-catalog.mjs'
+      - 'scripts/apply-radio-metadata-change.mjs'
       - '.github/workflows/radio-studio-verify.yml'
   workflow_dispatch:
 permissions:
@@ -28,6 +30,8 @@ jobs:
       - name: Verify and package Studio candidate
         run: |
           node --input-type=module --check < studio/studio.js
+          node --input-type=module --check < studio/library.js
+          node --check scripts/apply-radio-metadata-change.mjs
           node scripts/validate-static-catalog.mjs
           node scripts/build-radio-studio.mjs
       - name: Install pinned Chromium
@@ -42,6 +46,7 @@ jobs:
           node ../scripts/test-radio-release-browser.mjs
           node ../scripts/test-radio-release-pwa.mjs
           node ../scripts/test-radio-studio.mjs
+          node ../scripts/test-radio-catalog.mjs
       - name: Verify exported ZIP and actual release queue integration
         run: |
           python - <<'PY'
@@ -71,11 +76,41 @@ jobs:
               assert byid[ident]['title']=='隔离测试曲目'
               print('ZIP INTEGRATION PASS: CRC, paths, manifest, dynamic track addition and existing catalog preservation')
           PY
+          python - <<'PY'
+          import json,pathlib,tempfile,subprocess
+          base=pathlib.Path.cwd()
+          original=json.loads((base/'data/tracks.json').read_text())
+          patch=json.loads((base/'dist-radio-pages/studio-test-results/metadata.json').read_text())
+          ident=patch['track_id']
+          with tempfile.TemporaryDirectory() as d:
+              root=pathlib.Path(d);(root/'data').mkdir()
+              catalog=root/'data/tracks.json';catalog.write_text(json.dumps(original))
+              change=root/'patch.json';change.write_text(json.dumps(patch))
+              command=['node',str(base/'scripts/apply-radio-metadata-change.mjs'),str(change)]
+              subprocess.run(command,cwd=root,check=True)
+              after=json.loads(catalog.read_text())
+              assert len(after['tracks'])==len(original['tracks'])
+              old={t['track_id']:t for t in original['tracks']}
+              for t in after['tracks']:
+                  if t['track_id']!=ident: assert t==old[t['track_id']]
+                  else:
+                      assert all(t[k]==old[ident][k] for k in ['track_id','audio','cover','published','published_at'])
+                      assert all(t[k]==v for k,v in patch['changes'].items())
+              saved=catalog.read_bytes()
+              assert subprocess.run(command,cwd=root,capture_output=True).returncode!=0
+              assert catalog.read_bytes()==saved
+              catalog.write_text(json.dumps(original));saved=catalog.read_bytes()
+              for forbidden in [{'approved':False},{'changes':{'track_id':'tampered'}},{'changes':{'audio':{}}},{'changes':{'published':False}},{'expected':{}}]:
+                  change.write_text(json.dumps({**patch,**forbidden}))
+                  assert subprocess.run(command,cwd=root,capture_output=True).returncode!=0
+                  assert catalog.read_bytes()==saved
+              print('METADATA INTEGRATION PASS: reviewed changes only, stable track/media IDs, stale and forbidden changes rejected')
+          PY
           rm -rf dist-radio-pages/studio-test-results
       - name: Upload verified Studio site
         uses: actions/upload-artifact@v4
         with:
-          name: Ayer-StarRadio-V2.1-Beta1
+          name: Ayer-StarRadio-V2.1-Beta2
           path: dist-radio-pages/
           include-hidden-files: true
           retention-days: 14
@@ -90,7 +125,7 @@ jobs:
           git read-tree --empty
           git -C "$GITHUB_WORKSPACE/dist-radio-pages" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$GITHUB_WORKSPACE/dist-radio-pages" add -A -f -- .
           tree=$(git write-tree)
-          commit=$(printf 'Verified Astral Radio Studio Beta 1 candidate\n' | git commit-tree "$tree" -p "$parent")
+          commit=$(printf 'Verified Astral Radio Studio Beta 2 candidate\n' | git commit-tree "$tree" -p "$parent")
           branch="pages/studio-candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git push origin "$commit:refs/heads/$branch"
           echo "Candidate: $branch ($commit)" >> "$GITHUB_STEP_SUMMARY"
