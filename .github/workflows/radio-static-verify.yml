@@ -1,0 +1,54 @@
+name: Radio static Beta 2 verification
+on:
+  push:
+    branches: [migration/radio-static-v2]
+    paths:
+      - '.github/workflows/radio-static-verify.yml'
+      - 'scripts/test-static-browser.mjs'
+      - 'music.js'
+      - 'music.html'
+      - 'index.html'
+      - 'sw.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_TRACKS: '12'
+      EXPECTED_TOTAL_BYTES: '154545621'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify static catalog and runtime
+        run: |
+          node --input-type=module --check < music.js
+          node --check sw.js
+          node scripts/validate-static-catalog.mjs
+          if grep -Ei 'supabase\.co|supabase-js' music.js music.html index.html cloud.html public.html sw.js; then exit 1; fi
+      - name: Decode all audio and artwork
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          for t in json.loads(Path('data/tracks.json').read_text())['tracks']:
+              for k in ('audio','cover'):
+                  subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-i',t[k]['path'],'-f','null','-'],check=True)
+              print('DECODE PASS',t['title'],flush=True)
+          PY
+      - name: Install browser test environment
+        run: |
+          npm install --prefix /tmp/radio-browser --no-audit --no-fund playwright@1.56.1
+          /tmp/radio-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify playback and local persistence without external backend
+        env:
+          PLAYWRIGHT_MODULE: /tmp/radio-browser/node_modules/playwright
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/radio-http.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/data/tracks.json >/dev/null && break; sleep 1; done
+          node scripts/test-static-browser.mjs
