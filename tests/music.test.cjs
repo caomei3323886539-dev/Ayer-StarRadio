@@ -11,13 +11,14 @@ const css = read('music.css');
 const serviceWorker = read('sw.js');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 
-test('new platform shell is installed and linked', () => {
-  assert.match(html, /<script type="module" src="\.\/music\.js\?v=0999"><\/script>/);
-  assert.match(html, /href="\.\/music\.css\?v=0999"/);
-  assert.equal(manifest.start_url,'./music.html');
-  assert.match(serviceWorker, /'\.\/music\.html'/);
-  assert.match(serviceWorker, /'\.\/music\.css\?v=0999'/);
-  assert.match(serviceWorker, /'\.\/music\.js\?v=0999'/);
+test('static platform shell and cache use the same versioned resources',()=>{
+ const module=html.match(/<script type="module" src="([^"]+)"><\/script>/);
+ assert.ok(module);assert.match(module[1],/^\.\/music\.js\?v=/);
+ assert.ok(serviceWorker.includes("'"+module[1]+"'"));
+ const stylesheet=html.match(/href="(\.\/music\.css\?v=[a-z0-9-]+)"/i);
+ assert.ok(stylesheet);assert.ok(serviceWorker.includes("'"+stylesheet[1]+"'"));
+ assert.equal(manifest.start_url,'./music.html');assert.equal(manifest.scope,'./');
+ assert.ok(serviceWorker.includes("'./data/tracks.json'"));
 });
 
 test('every UI element referenced by music.js exists', () => {
@@ -32,12 +33,11 @@ test('music.js has valid ES module syntax including top-level offline fallback',
   assert.equal(checked.status,0,checked.stderr);
 });
 
-test('streaming uses explicit publication gate and protected private storage', () => {
-  assert.match(script,/radio_publications/);
-  assert.match(script,/\.eq\('published',true\)/);
-  assert.match(script,/functions\/v1\/ayer-public-media/);
-  assert.match(script,/from\('ayer-audio'\)\.createSignedUrl/);
-  assert.doesNotMatch(script,/service_role|SUPABASE_SECRET|sb_secret_/i);
+test('static streaming loads only published catalog and same-origin resources',()=>{
+ assert.match(script,/fetch\('\.\/data\/tracks\.json'/);
+ assert.match(script,/catalog\.tracks\.filter\(t=>t\.published===true\)/);
+ assert.match(script,/new URL\('\.\/'\+media\.path,location\.href\)/);
+ assert.doesNotMatch(script,/supabase\.co|supabase-js|service_role|sb_secret_/i);
 });
 
 test('vinyl animation pauses when audio is paused', () => {
@@ -47,7 +47,12 @@ test('vinyl animation pauses when audio is paused', () => {
 
 test('v0.8.4 player detail uses full-screen layer',()=>{assert.match(html,/<section id="lyricsDialog"[^>]*role="dialog"/);assert.doesNotMatch(html,/<dialog id="lyricsDialog"/);assert.match(script,/function openPlayerDetail\(\)/);assert.match(script,/d.hidden=false/);assert.match(css,/\.player-detail\[hidden\]\{display:none!important\}/)});
 
-test('cross-browser sync uses account-scoped cloud checkpoints',()=>{assert.match(script,/radio_listener_sync/);assert.match(script,/function restoreCloudCheckpoint/);assert.match(script,/function saveCloudCheckpoint/);assert.match(script,/current_track_id/);assert.match(script,/onConflict:'user_id'/)});
+test('local playback checkpoint and personal state do not require accounts',()=>{
+ assert.match(script,/function persistLocalQueue/);assert.match(script,/function restoreLocalQueue/);
+ assert.match(script,/function persistPersonal/);assert.match(script,/function hydratePersonal/);
+ assert.match(script,/ayer-radio-static-personal-v1/);
+ assert.doesNotMatch(script,/radio_listener_sync|sb\.auth/);
+});
 
 test('v0.8.5 immersive player mode and gestures',()=>{assert.match(html,/id="showDisc"/);assert.match(html,/id="showLyrics"/);assert.match(html,/id="detailBackdrop"/);assert.match(script,/function setDetailMode/);assert.match(script,/touchstart/);assert.match(script,/touchend/);assert.match(css,/\.player-detail\.mode-lyrics/)});
 
@@ -59,19 +64,31 @@ test('full-screen vinyl spin is not overwritten by entry transition',()=>{assert
 
 test('v0.8.6.2 turntable tonearm and elevated disc',()=>{assert.match(html,/id="tonearm"/);assert.match(html,/class="turntable-stage"/);assert.match(script,/\$\('tonearm'\)\.classList\.toggle\('is-playing'/);assert.match(css,/\.tonearm\.is-playing \.tonearm-moving/);assert.match(css,/translateY\(clamp\(-145px/)});
 
-test('v0.8.6.3 extended stylus reaches vinyl grooves',()=>{assert.match(html,/viewBox="0 0 220 300"/);assert.match(html,/L58 267/);assert.match(css,/\.player-detail \.tonearm\{height:75%/)});
+test('Orbit tonearm has a stable pivot, moving stylus and playback binding',()=>{assert.match(html,/id="tonearm" viewBox="0 0 100 146"/);assert.match(html,/class="tonearm-moving"/);assert.match(html,/M80 19 59 92 26 126/);assert.match(css,/\.radio-orbit \.tonearm-moving\{transform-origin:80px 19px/);assert.match(script,/\$\('tonearm'\)\.classList\.toggle\('is-playing'/)});
 
 test('v0.9.0 public music discovery filters and sort',()=>{assert.match(script,/function sortPublicTracks/);assert.match(script,/discoverFilter:'all'/);assert.match(script,/音乐旅途的创作者/);assert.match(script,/state\.discoverFilter\.startsWith\('album:'\)/);assert.match(css,/\.music-filter-tabs/)});
 
 test('v0.9.1 grouped music search respects public/private navigation',()=>{assert.match(script,/function normalizedSearch/);assert.match(script,/function searchCatalog/);assert.match(script,/匹配专辑/);assert.match(script,/匹配创作者/);assert.match(script,/tracks\.filter\(t=>t\.kind==='public'\)/)});
 
-test('v0.9.2 personal center and cloud playlist rename',()=>{assert.match(html,/data-view="profile"/);assert.match(script,/function renderProfile/);assert.match(script,/async function renamePlaylist/);assert.match(script,/radio_listener_playlists'\)\.update\(\{name\}\)/);assert.match(css,/\.profile-stats/)});
+test('personal center and local playlist rename remain wired',()=>{
+ assert.match(html,/data-view="profile"/);assert.match(script,/function renderProfile/);
+ assert.match(script,/async function renamePlaylist/);assert.match(script,/playlist\.name=name/);
+ assert.match(script,/persistPersonal\(\);render\(\);say\('歌单已重命名/);assert.match(css,/\.profile-stats/);
+});
 
 test('v0.9.2.1 playlist ordering and mobile profile entry',()=>{assert.match(html,/data-view="profile" aria-label="我的"/);assert.match(script,/async function movePlaylistTrack/);assert.match(script,/removePlaylistTrack\(track.id\)/);assert.match(css,/\.playlist-edit-row/)});
 
-test('v0.9.3 uses atomic server-side playlist ordering with stale-order protection',()=>{assert.match(script,/sb\.rpc\('radio_move_playlist_track'/);assert.match(script,/p_expected_order:entries\.map/);assert.match(script,/playlistMoveBusy/);assert.doesNotMatch(script,/sort_order:temp/)});
+test('local playlist ordering swaps entries and persists sequence',()=>{
+ assert.match(script,/\[entries\[index\],entries\[other\]\]=\[entries\[other\],entries\[index\]\]/);
+ assert.match(script,/entries\.forEach\(\(item,i\)=>\{item\.sort_order=i\}\);persistPersonal/);
+ assert.match(script,/playlistMoveBusy/);assert.doesNotMatch(script,/sb\.rpc/);
+});
 
-test('v0.9.4 guards repeated favorite requests and sparse playlist positions',()=>{assert.match(script,/const favoriteBusy=new Set/);assert.match(script,/favoriteBusy\.has\(songKey\)/);assert.match(script,/finally\{favoriteBusy\.delete\(songKey\)\}/);assert.match(script,/Math\.max\(-1,\.\.\.state\.items/)});
+test('local favorites are persisted and sparse playlist positions handled',()=>{
+ assert.match(script,/const was=state\.favorites\.has\(t\.id\)/);
+ assert.match(script,/if\(was\)state\.favorites\.delete\(t\.id\);else state\.favorites\.add\(t\.id\)/);
+ assert.match(script,/Math\.max\(-1,\.\.\.state\.items/);
+});
 
 test('v0.9.5 Android media session position and seek actions',()=>{assert.match(script,/function updateMediaPosition/);assert.match(script,/setPositionState/);assert.match(script,/seekbackward:details/);assert.match(script,/seekforward:details/);assert.match(script,/lastMediaPositionSecond/)});
 
@@ -79,12 +96,12 @@ test('v0.9.6 recovery respects playback intent and bounded retries',()=>{assert.
 
 test('v0.9.8 fantasy music home uses published songs and responsive rails',()=>{
  assert.match(script,/function renderHome\(root\)/);
- assert.match(script,/ayer-home-tabs/);
- assert.match(script,/ayer-featured-rail/);
+ assert.match(script,/orbit-categories/);
+ assert.match(script,/orbit-feature-grid/);
  assert.match(script,/ayer-recommend/);
  assert.match(script,/sortPublicTracks\(availablePublic\(\),'newest'\)/);
  assert.match(script,/state\.favorites\.has\(t\.id\)/);
- assert.match(script,/state\.user\&\&state\.private\.length|if\(state\.user\)/);
+ assert.match(script,/localSongs\.length/);
  assert.match(css,/\.ayer-feature-card/);
  assert.match(css,/@media\(max-width:720px\)/);
 });
@@ -106,40 +123,33 @@ test('v0.9.8.1 floating player stays above Android navigation and shows progress
  assert.match(css,/\.ayer-recommend \.track-actions \.mini-action:nth-child\(3\)\{display:none\}/);
 });
 
-test('v0.9.8.1 service worker parses and avoids caching protected media',()=>{
+test('scoped worker parses and bypasses range and audio media caching',()=>{
  assert.doesNotThrow(()=>new vm.Script(serviceWorker,{filename:'sw.js'}));
- assert.match(serviceWorker,/url\.pathname\.includes\('\/storage\/'\)/);
- assert.match(serviceWorker,/url\.pathname\.includes\('\/functions\/'\)/);
- assert.match(serviceWorker,/caches\.open\(CACHE\)\.then\(cache=>cache\.put\(path,copy\)\)\)/);
+ assert.match(serviceWorker,/self\.registration\.scope/);
+ assert.match(serviceWorker,/req\.headers\.has\('range'\)/);
+ assert.ok(serviceWorker.includes('music|covers'));
+ assert.match(serviceWorker,/cache\.put\(key,response\.clone\(\)\)/);
 });
 
-test('v0.9.8.2 My Music uses responsive traveler profile, account-safe stats and playlists',()=>{
- assert.match(script,/function renderProfile\(root\)/);
- assert.match(script,/if\(!user\)\{/);
- assert.match(script,/profile-v2-hero/);
- assert.match(script,/profile-v2-stats/);
- assert.match(script,/profile-v2-now/);
- assert.match(script,/profile-v2-actions/);
- assert.match(script,/profile-v2-playlists/);
+test('orbit pages use live catalog, saved favorites and local playlist data',()=>{
+ for(const view of ['Discover','Favorites','Playlists','Profile'])assert.match(script,new RegExp('function render'+view+'\\(root\\)'));
+ assert.match(script,/orbit-profile-stats/);
+ assert.match(script,/orbit-pane-continue/);
  assert.match(script,/state\.history\.map/);
- assert.match(script,/state\.favorites\.has\(t\.id\)/);
- assert.match(script,/availablePrivate\(\)/);
- assert.match(script,/goto\('playlists'\);state\.selectedPlaylist=p\.id;render\(\)/);
- assert.match(css,/\.profile-v2-hero\{/);
- assert.match(css,/\.profile-v2-stat\{/);
- assert.match(css,/\.profile-v2-action\{/);
+ assert.match(script,/Array\.from\(state\.favorites\)/);
+ assert.match(script,/playlistTracks\(p\.id\)/);
+ assert.match(script,/exportPersonal/);
+ assert.match(script,/importPersonal/);
+ assert.match(css,/\.orbit-pane-hero/);
+ assert.match(css,/\.orbit-profile-card/);
  assert.match(css,/\.profile-v2-editor\[hidden\]\{display:none!important\}/);
- assert.match(css,/@media\(max-width:540px\)/);
 });
-test('v0.9.8.2 nickname editing requires signed-in account and does not expose private tracks',()=>{
- assert.match(script,/sb\.auth\.updateUser\(\{data:\{display_name:name\}\}\)/);
- assert.match(script,/if\(state\.user\?\.id!==user\.id\)return/);
- assert.match(script,/name\.length>28/);
- assert.match(script,/field\.type='text'/);
- assert.match(script,/editor\.onsubmit=async event/);
- assert.match(script,/if\(!user\)\{[\s\S]*?openAuth/);
- assert.doesNotMatch(script,/profileDisplayName.*innerHTML/);
- assert.match(script,/只有管理员明确发布的歌曲才会进入公开音乐馆/);
+test('nickname editing stores only local profile and validates input',()=>{
+ assert.match(script,/state\.user\.user_metadata\.display_name=name;persistPersonal/);
+ assert.match(script,/name\.length>28/);assert.match(script,/field\.type='text'/);
+ assert.match(script,/editor\.onsubmit=event/);
+ assert.doesNotMatch(script,/sb\.auth|profileDisplayName.*innerHTML/);
+ assert.match(script,/本机导入的音乐不会自动公开/);
 });
 
 test('v0.9.9 preserves legacy IndexedDB and routes primary entry to unified player',()=>{
@@ -169,80 +179,49 @@ test('v0.9.9 serves local library through both desktop and Android views',()=>{
  assert.match(script,/function createLocalPlaylist\(\)/);
  assert.match(css,/\.unified-local/);
  assert.match(css,/\.local-playlist-grid/);
- assert.match(serviceWorker,/local-library\.js\?v=0999/);
+ assert.ok(serviceWorker.includes('./local-library.js?v=0994'));
 });
-test('v0.9.9 offline playback does not expose local tracks through cloud APIs',()=>{
- assert.match(script,/await import\('https:\/\/esm\.sh\/@supabase\/supabase-js@2\.49\.4'\)/);
- assert.match(script,/if\(!sb\)\{state\.user=null;render\(\);say\('离线模式/);
+test('offline playback preserves local audio and does not use remote account APIs',()=>{
  assert.match(script,/t\.kind==='local'/);
  assert.match(script,/URL\.createObjectURL\(song\.blob\)/);
- assert.match(script,/state\.current\.kind==='local'\)return/);
- assert.match(script,/\['public','private'\]\.includes\(t\.kind\)/);
  assert.match(script,/ref\?\.kind==='local'\?findLocal/);
  assert.match(script,/next\.kind==='local'\|\|/);
  assert.match(script,/if\(t\.kind!=='local'&&state\.localAudioUrl\)/);
- assert.match(script,/if\(sb\)sb\.auth\.onAuthStateChange/);
+ assert.doesNotMatch(script,/supabase-js|sb\.auth|supabase\.co/);
 });
 
-test('v0.9.9.1 Ayer fantasy homepage keeps live controls and new decorative assets',()=>{
- assert.match(script,/ayer-illustrated-hero/);
- assert.match(script,/ayer-hero-message/);
- assert.match(script,/ayer-hero-buttons/);
- assert.match(script,/goto\('discover'\)/);
- assert.match(script,/goto\('local'\)/);
- assert.match(css,/url\('\.\/assets\/ayer-home-sky\.svg'\)/);
- assert.match(css,/\.ayer-hero-primary/);
- assert.match(css,/\.ayer-feature-medallion/);
- assert.match(serviceWorker,/assets\/ayer-home-sky\.svg/);
- assert.match(script,/sortPublicTracks\(availablePublic\(\),'newest'\)/);
+test('orbit homepage pairs live controls with separate artwork',()=>{
+ assert.match(script,/orbit-hero-copy/);
+ assert.match(script,/立即播放/);
+ assert.match(script,/start\(featured,songs\)/);
+ assert.match(script,/\['discover','探索音乐馆'/);
+ assert.match(script,/\['local','本机音乐'/);
+ assert.match(css,/url\('\.\/assets\/orbit-home-hero\.webp'\)/);
+ assert.match(html,/rel="preload" as="image" href="\.\/assets\/orbit-home-hero\.webp"/);
 });
-
-test('v0.9.9.2 high-detail sky-hall illustrated musician remains decorative',()=>{
- const harp=read('assets/ayer-harpist.svg');
- assert.match(harp,/<svg[^>]*viewBox="0 0 460 520"/);
- assert.match(harp,/竖琴/);
- assert.match(harp,/id="harp"/);
- assert.match(script,/ayer-hero-musician/);
- assert.match(script,/heroineArtwork\.src='\.\/assets\/ayer-harpist\.svg'/);
- assert.match(script,/heroine\.setAttribute\('aria-hidden','true'\)/);
- assert.match(script,/hero\.append\(heroSky,ornamental,heroine,heroContent\)/);
- assert.match(css,/\.ayer-hero-musician\{/);
- assert.match(css,/\.ayer-hero-ornaments/);
- assert.match(css,/\.topbar \.pill\.accent/);
- assert.match(css,/\.player \.disc-wrap/);
- assert.match(serviceWorker,/assets\/ayer-harpist\.svg/);
+test('all four optimized original raster layers ship and precache',()=>{
+ for(const k of ['hero','latest','valley','profile']){
+  const path='assets/orbit-home-'+k+'.webp',img=fs.readFileSync(path);
+  assert.equal(img.toString('ascii',0,4),'RIFF');assert.equal(img.toString('ascii',8,12),'WEBP');
+  assert.ok(img.length>1000&&img.length<110000);
+  for(const source of [serviceWorker,read('scripts/build-radio-release.mjs'),read('scripts/build-radio-pages.mjs')])assert.ok(source.includes(path));
+ }
 });
-
-test('v0.9.9.3 original harpist artwork replaces vector only after successful load',()=>{
- assert.match(script,/officialBanner\.src='\.\/assets\/ayer_home_harpist\.webp'/);
- assert.match(script,/officialBanner\.onload=\(\)=>/);
- assert.match(script,/officialBanner\.onerror=\(\)=>/);
- assert.match(script,/hero\.classList\.add\('ayer-original-art-ready'\)/);
- assert.match(css,/\.ayer-illustrated-hero\.ayer-original-art-ready/);
- assert.match(css,/\.ayer-original-art-ready \.ayer-hero-musician\{display:none\}/);
- assert.match(css,/url\('\.\/assets\/ayer_home_harpist\.webp'\)/);
- assert.match(script,/heroineArtwork\.src='\.\/assets\/ayer-harpist\.svg'/);
-});
-
-test('production harpist illustration exists, is a valid WebP and is cached offline',()=>{
- const art=fs.readFileSync('assets/ayer_home_harpist.webp');
- assert.ok(art.length>100000&&art.length<600000,'Expected optimized original painting');
- assert.equal(art.toString('ascii',0,4),'RIFF');
- assert.equal(art.toString('ascii',8,12),'WEBP');
- assert.match(script,/officialBanner\.src='\.\/assets\/ayer_home_harpist\.webp'/);
- assert.match(css,/\.ayer-illustrated-hero\.ayer-original-art-ready/);
- assert.match(serviceWorker,/'\.\/assets\/ayer_home_harpist\.webp'/);
-});
-
-test('v0.9.9.4 preserves the full banner and caches only versioned public covers',()=>{
- assert.match(css,/aspect-ratio:3\/1;background:url\('\.\/assets\/ayer_home_harpist\.webp'\) center\/contain/);
+test('cover caching still isolates versioned public track art',()=>{
  assert.match(script,/const COVER_CACHE='ayer-public-cover-v1'/);
  assert.match(script,/coverPending\.has\(k\)/);
  assert.match(script,/if\(hit\)return await hit\.blob\(\)/);
  assert.match(script,/holder\.dataset\.coverIdentity!==identity/);
  assert.match(script,/img\.loading='eager'/);
  assert.match(script,/if\(epoch!==coverEpoch\)return null/);
- assert.match(html,/rel="preload" as="image" href="\.\/assets\/ayer_home_harpist\.webp"/);
+});
+test('press animation clears on release, scroll, and interruption without intercepting native clicks',()=>{
+ const press=script.split('function attachPressFeedback(){')[1].split('function attach(){')[0];
+ for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','blur','pagehide'])assert.ok(press.includes(event));
+ assert.match(press,/passive:true/);assert.doesNotMatch(press,/preventDefault|stopPropagation|navigator\.vibrate/);
+ assert.match(css,/-webkit-tap-highlight-color:transparent/);
+ assert.match(css,/\.radio-pressing\{scale:\.965;filter/);
+ assert.match(css,/\.radio-pressing\{scale:1;filter:brightness\(\.86\)/);
 });
 
 test('v0.9.9.5 overlays the title onto the original art without a separate pale panel',()=>{
@@ -253,8 +232,8 @@ test('v0.9.9.5 overlays the title onto the original art without a separate pale 
  assert.match(css,/\.ayer-original-art-ready \.ayer-hero-message\{[\s\S]*?background:transparent;color:#fff/);
  assert.match(css,/\.ayer-original-art-ready \.ayer-hero-message p\{display:none\}/);
  assert.match(css,/\.ayer-original-art-ready \.ayer-hero-buttons\{gap:7px;flex-wrap:nowrap\}/);
- assert.match(html,/music\.css\?v=0999/);
- assert.match(serviceWorker,/ayer-star-radio-v0999-art-nav-20261127/);
+ assert.match(html,/music\.css\?v=[a-z0-9-]+/i);
+ assert.match(serviceWorker,/v2-beta3/);
 });
 
 test('v0.9.9.6 official five-tab image-backed navigation routes and accessibility',()=>{
@@ -269,11 +248,17 @@ test('v0.9.9.6 official five-tab image-backed navigation routes and accessibilit
  assert.match(css,/--nav-height:calc\(82px \+ env\(safe-area-inset-bottom,0px\)\)/);
  assert.match(css,/\.mobile-nav\.ayer-celestial-nav button\.active/);
  assert.match(serviceWorker,/assets\/nav-frame\.svg/);
- assert.match(html,/music\.css\?v=0999/);
+ assert.match(html,/music\.css\?v=[a-z0-9-]+/i);
 });
 
 test('v0.9.9.7 removes rectangular tap feedback',()=>{assert.ok(css.includes('-webkit-tap-highlight-color:transparent'));assert.ok(css.includes('radial-gradient(ellipse at 50% 42%'));assert.ok(css.includes('button:active{transform:none;background:transparent!important}'))});
 
 test('v0.9.9.8 removes baked navigation silhouettes',()=>{assert.ok(!css.includes("background:url('./assets/ayer-bottom-nav.webp')"));assert.ok(css.includes('decorative background contains no baked-in labels or icons'))});
 
-test('v0.9.9.9 uses exactly five independent fantasy icons and a clean frame',()=>{const nav=html.match(/<nav class="mobile-nav ayer-celestial-nav"[\s\S]*?<\/nav>/)[0];assert.equal((nav.match(/class="ayer-nav-art"/g)||[]).length,5);for(const name of ['home','discover','playlists','favorites','profile']){assert.ok(nav.includes('assets/nav-'+name+'.svg'));assert.ok(serviceWorker.includes('assets/nav-'+name+'.svg'));assert.ok(read('assets/nav-'+name+'.svg').includes('<svg'))}assert.ok(css.includes("background:url('./assets/nav-frame.svg')"));assert.ok(!serviceWorker.includes('assets/ayer-bottom-nav.webp'))});
+test('orbit navigation has five named destinations and a distinct selected state',()=>{
+ const nav=html.match(/<nav class="mobile-nav ayer-celestial-nav"[\s\S]*?<\/nav>/)[0];
+ assert.equal((nav.match(/class="ayer-nav-art"/g)||[]).length,5);
+ assert.equal((nav.match(/<svg /g)||[]).length,5);
+ for(const name of ['home','discover','playlists','favorites','profile'])assert.ok(nav.includes('data-view="'+name+'"'));
+ assert.match(css,/button\.active:active\{background:radial-gradient\(ellipse at center/);
+});

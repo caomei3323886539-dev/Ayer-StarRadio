@@ -1,0 +1,47 @@
+name: Radio public assets migration
+on:
+  push:
+    branches: [migration/radio-static-v2]
+    paths:
+      - '.github/workflows/radio-public-migration.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: radio-static-migration
+  cancel-in-progress: false
+jobs:
+  export:
+    if: github.ref == 'refs/heads/migration/radio-static-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_TRACKS: '12'
+      EXPECTED_TOTAL_BYTES: '154545621'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < music.js
+          node --check scripts/export-public-catalog.mjs
+          node --check scripts/validate-static-catalog.mjs
+          node --check sw.js
+      - name: Copy published tracks and verify bytes
+        run: |
+          node scripts/export-public-catalog.mjs
+          node scripts/validate-static-catalog.mjs
+      - name: Commit verified assets only to migration branch
+        run: |
+          test "$(git branch --show-current)" = "migration/radio-static-v2"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- music/ covers/ data/tracks.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Migrate 12 public songs and covers with verified catalog"
+            git push origin HEAD:refs/heads/migration/radio-static-v2
+          fi
