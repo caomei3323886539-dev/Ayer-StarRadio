@@ -58,7 +58,7 @@ try{
    assert(await p.locator('#viewRoot h1').isVisible());
   }
   await p.evaluate(()=>navigator.serviceWorker.ready);
-  assert(await p.evaluate(async()=>Boolean(await caches.match(new URL('./music.css?v=drawer1',location.href).href))));
+  assert(await p.evaluate(async()=>Boolean(await caches.match(document.querySelector('link[href^="./music.css?"]').href))));
   assert.deepEqual(errors,[]);
   await ctx.close();console.log('ORBIT SIDEBAR PASS',width+'x'+height);
  }

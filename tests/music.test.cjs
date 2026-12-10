@@ -131,28 +131,23 @@ test('scoped worker parses and bypasses range and audio media caching',()=>{
  assert.match(serviceWorker,/cache\.put\(key,response\.clone\(\)\)/);
 });
 
-test('v0.9.8.2 My Music uses responsive traveler profile, account-safe stats and playlists',()=>{
- assert.match(script,/function renderProfile\(root\)/);
- assert.match(script,/if\(!user\)\{/);
- assert.match(script,/profile-v2-hero/);
- assert.match(script,/profile-v2-stats/);
- assert.match(script,/profile-v2-now/);
- assert.match(script,/profile-v2-actions/);
- assert.match(script,/profile-v2-playlists/);
+test('orbit pages use live catalog, saved favorites and local playlist data',()=>{
+ for(const view of ['Discover','Favorites','Playlists','Profile'])assert.match(script,new RegExp('function render'+view+'\\(root\\)'));
+ assert.match(script,/orbit-profile-stats/);
+ assert.match(script,/orbit-pane-continue/);
  assert.match(script,/state\.history\.map/);
- assert.match(script,/state\.favorites\.has\(t\.id\)/);
- assert.match(script,/availablePrivate\(\)/);
- assert.match(script,/goto\('playlists'\);state\.selectedPlaylist=p\.id;render\(\)/);
- assert.match(css,/\.profile-v2-hero\{/);
- assert.match(css,/\.profile-v2-stat\{/);
- assert.match(css,/\.profile-v2-action\{/);
+ assert.match(script,/Array\.from\(state\.favorites\)/);
+ assert.match(script,/playlistTracks\(p\.id\)/);
+ assert.match(script,/exportPersonal/);
+ assert.match(script,/importPersonal/);
+ assert.match(css,/\.orbit-pane-hero/);
+ assert.match(css,/\.orbit-profile-card/);
  assert.match(css,/\.profile-v2-editor\[hidden\]\{display:none!important\}/);
- assert.match(css,/@media\(max-width:540px\)/);
 });
 test('nickname editing stores only local profile and validates input',()=>{
  assert.match(script,/state\.user\.user_metadata\.display_name=name;persistPersonal/);
  assert.match(script,/name\.length>28/);assert.match(script,/field\.type='text'/);
- assert.match(script,/editor\.onsubmit=async event/);
+ assert.match(script,/editor\.onsubmit=event/);
  assert.doesNotMatch(script,/sb\.auth|profileDisplayName.*innerHTML/);
  assert.match(script,/本机导入的音乐不会自动公开/);
 });

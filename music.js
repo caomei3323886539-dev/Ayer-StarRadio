@@ -342,30 +342,69 @@ function sortPublicTracks(songs,sort){
  if(sort==='artist')return arr.sort((a,b)=>displayName(a).localeCompare(displayName(b),'zh-CN'));
  return arr.sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0));
 }
+const ORBIT_PANE_ICONS={
+ search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="m5 16 11-11 3 3L8 19l-4 1Zm9-9 3 3"/>',
+ heart:'<path d="M12 20 4.4 12.7a4.5 4.5 0 0 1 6.4-6.3L12 7.5l1.2-1.1a4.5 4.5 0 0 1 6.4 6.3Z"/>',
+ list:'<path d="M4 6h13M4 11h13M4 16h9m4-4 4 3-4 3Z"/>',
+ time:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.8"/>',
+ save:'<path d="M5 4h12l3 3v13H4V4Zm3 0v6h8V4m-8 16v-6h8v6"/>',
+ more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ next:'<path d="m9 6 6 6-6 6"/>',shield:'<path d="M12 21s7-3 7-10V6l-7-3-7 3v5c0 7 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/>'
+};
+function paneIcon(name){
+ if(!Object.hasOwn(ORBIT_PANE_ICONS,name))return homeIcon(name);
+ const svg=homeIcon('arrow');svg.innerHTML=ORBIT_PANE_ICONS[name];return svg;
+}
+function paneButton(label,icon,fn,style='',iconOnly=false){
+ const b=button(iconOnly?'':label,'orbit-ui-button '+style,fn);
+ b.prepend(paneIcon(icon));if(iconOnly||label.startsWith('＋ '))b.setAttribute('aria-label',label);if(label.startsWith('＋ '))b.lastChild.textContent=label.slice(2);
+ return b;
+}
+function pane(root,type,title,en,action){
+ const page=el('div','orbit-pane orbit-'+type+'-pane'),head=el('header','orbit-pane-head'),copy=el('div');
+ copy.append(el('small','','✦  '+en),el('h1','',title));head.append(copy);if(action)head.append(action);page.append(head);root.append(page);return page;
+}
+function paneHero(kind,badge,title,description,action){
+ const hero=el('section','orbit-pane-hero orbit-hero-'+kind),copy=el('div','orbit-pane-hero-copy');
+ copy.append(el('small','',badge),el('h2','',title),el('p','',description));if(action)copy.append(action);hero.append(copy);return hero;
+}
+function paneHeading(title,right){
+ const h=el('div','orbit-pane-heading'),label=el('h2','',title);
+ label.prepend(el('i','','✦'));h.append(label);if(right)h.append(right);return h;
+}
+function paneSelect(name,choices,value,changed){
+ const select=el('select','orbit-pane-select');select.setAttribute('aria-label',name);
+ for(const [id,label] of choices){const o=el('option','',label);o.value=id;select.append(o)}
+ select.value=value;select.onchange=()=>changed(select.value);return select;
+}
+function paneRows(arr){
+ const list=rowList(arr);list.classList.add('orbit-pane-rows');
+ for(const row of list.children){
+  const [fav,play,add]=row.querySelectorAll('.track-actions button');
+  fav?.replaceChildren(paneIcon('heart'));play?.replaceChildren(paneIcon('play'));add?.replaceChildren(paneIcon('plus'));
+ }
+ return list;
+}
+function focusCatalogSearch(){
+ if(matchMedia('(max-width:900px)').matches)setMobileSearchOpen(true);else $('searchInput').focus();
+}
 function renderDiscover(root){
- const songs=availablePublic(),albums=groupBy(songs,albumName),artists=groupBy(songs,displayName);
- pageHead(root,'发现音乐','公开音乐馆 · '+songs.length+' 首已发布曲目');
- if(!songs.length){root.append(empty('尚无已发布歌曲','正式发布的音乐会通过 GitHub 音乐目录更新。'));return}
- const tools=el('div','music-filter-tools');
- const tabs=el('div','music-filter-tabs');
- const filters=[['all','全部音乐'],...Array.from(albums.keys()).map(name=>['album:'+name,name])];
- for(const [value,label] of filters){
-  const b=button(label,(state.discoverFilter===value?'active ':''),'');
-  b.setAttribute('aria-pressed',String(state.discoverFilter===value));
-  b.onclick=()=>{state.discoverFilter=value;render()};
-  tabs.append(b);
- }
- const sorter=el('select','music-sort');
- sorter.setAttribute('aria-label','歌曲排序');
- for(const [value,label] of [['newest','最新发布'],['title','歌曲名称'],['artist','创作者名称']]){
-  const option=el('option','',label);option.value=value;sorter.append(option);
- }
- sorter.value=state.discoverSort;sorter.onchange=()=>{state.discoverSort=sorter.value;render()};
- tools.append(tabs,sorter);root.append(tools);
- const filtered=state.discoverFilter.startsWith('album:')?songs.filter(t=>albumName(t)===state.discoverFilter.slice(6)):songs;
- if(!filtered.length){state.discoverFilter='all';renderDiscover(root);return}
- const summary=el('p','music-filter-summary','当前展示 '+filtered.length+' 首歌曲 · '+albums.size+' 张专辑 · '+artists.size+' 位创作者');
- root.append(summary,rowList(sortPublicTracks(filtered,state.discoverSort)));
+ const songs=availablePublic(),albums=groupBy(songs,albumName),newest=sortPublicTracks(songs,'newest');
+ const featured=newest.find(t=>/^Everblue$/i.test(t.title.trim()))||newest[0];
+ const page=pane(root,'library','音乐馆','MUSIC LIBRARY',paneButton('搜索音乐','search',focusCatalogSearch,'orbit-ui-icon',true));
+ page.append(paneHero('library','今日推荐','发现音乐','从艾耶尔大陆的原声开始',featured?paneButton('播放推荐','play',()=>start(featured,newest),'orbit-ui-primary'):null));
+ const tabs=el('nav','orbit-pane-tabs music-filter-tabs');tabs.setAttribute('aria-label','音乐馆分类');
+ const all=button('全部音乐','active',()=>{state.discoverFilter='all';render()});all.setAttribute('aria-current','page');
+ tabs.append(all,button('专辑','',()=>goto('albums')),button('创作者','',()=>goto('artists')));page.append(tabs);
+ if(!songs.length){page.append(empty('尚无已发布歌曲','正式发布的音乐会出现在这里。'));return}
+ let filtered=state.discoverFilter.startsWith('album:')?songs.filter(t=>albumName(t)===state.discoverFilter.slice(6)):songs;
+ if(!filtered.length){state.discoverFilter='all';filtered=songs}
+ const sorter=paneSelect('歌曲排序',[['newest','最新发布'],['title','歌曲名称'],['artist','创作者名称']],state.discoverSort,value=>{state.discoverSort=value;render()});
+ page.append(paneHeading('全部曲目',sorter));
+ const meta=el('div','orbit-pane-meta');meta.append(el('span','',filtered.length+' 首公开曲目'));
+ if(albums.size>1)meta.append(paneSelect('按专辑筛选',[['all','全部专辑'],...Array.from(albums.keys()).map(name=>['album:'+name,name])],state.discoverFilter,value=>{state.discoverFilter=value;render()}));
+ page.append(meta,paneRows(sortPublicTracks(filtered,state.discoverSort)));
 }
 function renderAlbums(root){
  const songs=availablePublic(),albums=groupBy(songs,albumName);
@@ -503,141 +542,77 @@ async function importLocalFiles(files){
   say('本机导入 '+report.saved+' 首成功'+(detail?'；'+detail:'')+'。');
  }catch(error){say('本机导入失败：'+error.message)}
 }
+function paneEntry(icon,title,subtitle,fn){
+ const b=button('','orbit-pane-entry',fn),mark=el('span','orbit-entry-icon'),copy=el('span','orbit-entry-copy');
+ mark.append(paneIcon(icon));copy.append(el('strong','',title),el('small','',subtitle));b.append(mark,copy,paneIcon('next'));return b;
+}
 function renderProfile(root){
- const user=state.user||{id:'local-device',user_metadata:{display_name:'星音旅人'}}, page=el('div','profile-v2');
- const hero=el('section','profile-v2-hero');
- const banner=el('div','profile-v2-hero-copy');
- banner.append(el('span','profile-v2-eyebrow','✦ AYER STAR MUSIC · TRAVELER ARCHIVE'));
- banner.append(el('h1','',user?'我的星音空间':'欢迎来到星音电台'));
- banner.append(el('p','',user?'把喜欢的旋律收藏成自己的旅程。音乐、歌单与本机曲库，在这里继续。':'聆听艾耶尔大陆的旋律。登录后可管理收藏、在线歌单及本机音乐馆。'));
- const avatar=el('div','profile-v2-avatar');
- avatar.setAttribute('aria-hidden','true');
- avatar.append(el('span','profile-v2-avatar-star','✦'),el('span','profile-v2-avatar-ring',''));
- const intro=el('div','profile-v2-intro');
- const badge=el('span','profile-v2-user-badge',user?'本机 · 星音旅人':'访客 · 公开音乐馆');
- intro.append(badge);
- if(user){
-  const name=String(user.user_metadata?.display_name||user.email?.split('@')[0]||'星音旅人');
-  intro.append(el('strong','profile-v2-name',name),el('span','profile-v2-email','仅此设备'));
- }else intro.append(el('strong','profile-v2-name','从一首歌开始旅程'));
- banner.append(intro);
- const heroActions=el('div','profile-v2-hero-actions');
- heroActions.append(button('导出个人数据','profile-v2-primary',exportPersonal),button('导入个人数据','profile-v2-secondary',importPersonal));
- heroActions.append(button(user?'编辑昵称':'探索音乐馆','profile-v2-secondary',user?null:()=>goto('discover')));
- banner.append(heroActions);
- hero.append(banner,avatar);page.append(hero);
- if(!user){
-  const guest=el('section','profile-v2-section');
-  guest.append(heading('星音旅人专属空间','登录后开启完整的个人音乐功能'));
-  const links=el('div','profile-v2-actions');
-  links.append(profileAction('♡','我的收藏','收藏心动旋律并同步到云端',openAuth,'favorite'));
-  links.append(profileAction('☷','个人歌单','为你的冒险建立播放清单',openAuth,'playlist'));
-  links.append(profileAction('♬','私人音乐','上传并保护仅自己可见的歌曲',openAuth,'private'));
-  links.append(profileAction('✧','公开音乐馆','无须登录即可收听',()=>goto('discover'),'discover'));
-  links.append(profileAction('♬','本机离线音乐',state.local.length+' 首保存在此设备的歌曲',()=>goto('local'),'private'));
-  guest.append(links);page.append(guest);root.append(page);return;
- }
- const editBtn=heroActions.lastElementChild;
- const editor=el('form','profile-v2-editor');editor.hidden=true;
- const editLabel=el('label','','编辑旅人昵称');editLabel.setAttribute('for','profileDisplayName');
- const field=el('input');field.id='profileDisplayName';field.type='text';field.maxLength=28;field.required=true;field.autocomplete='nickname';
- field.value=String(user.user_metadata?.display_name||user.email?.split('@')[0]||'');
- const save=button('保存昵称','profile-v2-primary',null),cancel=button('取消','profile-v2-secondary',()=>{editor.hidden=true});
- save.type='submit';editLabel.append(field);editor.append(editLabel,save,cancel);banner.append(editor);
- editBtn.onclick=()=>{editor.hidden=!editor.hidden;if(!editor.hidden)field.focus()};
- editor.onsubmit=async event=>{
-  event.preventDefault();
-  const name=field.value.trim();
+ requireUser();
+ const user=state.user,page=pane(root,'profile','我的','MY RADIO');
+ page.classList.add('profile-v2');
+ const hero=el('section','orbit-profile-card'),identity=el('div','orbit-profile-identity');
+ const photo=el('img');photo.src='./assets/orbit-home-profile.webp';photo.alt='';photo.width=64;photo.height=64;
+ const title=el('div','orbit-profile-name'),currentName=String(user.user_metadata?.display_name||'星音旅人');
+ title.append(el('small','','本机音乐空间'),el('h2','',currentName));
+ const editor=el('form','orbit-profile-editor profile-v2-editor');editor.hidden=true;
+ const edit=paneButton('编辑昵称','edit',()=>{editor.hidden=!editor.hidden;edit.setAttribute('aria-expanded',String(!editor.hidden));if(!editor.hidden)field.focus()},'orbit-ui-icon',true);
+ edit.setAttribute('aria-expanded','false');
+ const label=el('label','','旅人昵称'),field=el('input');field.id='profileDisplayName';field.type='text';field.maxLength=28;field.required=true;field.autocomplete='nickname';field.value=currentName;label.append(field);
+ const save=button('保存昵称','orbit-ui-button orbit-ui-primary');save.type='submit';
+ const cancel=button('取消','orbit-ui-button',()=>{editor.hidden=true;edit.setAttribute('aria-expanded','false');edit.focus()});
+ editor.append(label,save,cancel);
+ editor.onsubmit=event=>{
+  event.preventDefault();const name=field.value.trim();
   if(!name||name.length>28){say('昵称需要填写，且不能超过 28 个字符。');return}
-  save.disabled=true;
-  try{
-   state.user.user_metadata.display_name=name;persistPersonal();
-say('旅人昵称已更新。');render();
-  }catch(e){say('昵称修改失败：'+e.message)}
-  finally{save.disabled=false}
+  try{state.user.user_metadata.display_name=name;persistPersonal();render();say('旅人昵称已更新。')}catch(e){say('昵称修改失败：'+e.message)}
  };
- const publics=availablePublic(),privates=availablePrivate();
- const liked=publics.filter(t=>state.favorites.has(t.id)).concat(privates.filter(t=>t.is_favorite));
- const recent=state.history.map(h=>{const t=findPublic(h.track_id);return t?{...t,played_at:h.played_at||''}:null}).filter(Boolean)
-  .concat(privates.filter(t=>t.last_played_at).map(t=>({...t,played_at:t.last_played_at})))
-  .sort((a,b)=>new Date(b.played_at||0)-new Date(a.played_at||0));
- const metrics=[
-  ['♡','喜欢的旋律',liked.length,'favorites','favorites'],
-  ['☷','我的歌单',state.playlists.length,'playlists','playlists'],
-  ['◷','收听足迹',recent.length,'recent','recent'],
-  ['♬','本机音乐',state.local.length,'local','private']
- ];
- const stats=el('section','profile-v2-stats');
- stats.setAttribute('aria-label','个人音乐资料概览');
- for(const [icon,label,count,view,variant] of metrics){
-  const item=button('','profile-v2-stat '+variant,()=>goto(view),label+'：'+count);
-  item.append(el('span','profile-v2-stat-icon',icon));
-  const info=el('span','profile-v2-stat-copy');info.append(el('strong','',String(count)),el('small','',label));
-  item.append(info,el('span','profile-v2-stat-chevron','›'));stats.append(item);
+ identity.append(photo,title,edit);hero.append(identity,editor);
+ const pubs=availablePublic(),privates=availablePrivate();
+ const likes=pubs.filter(t=>state.favorites.has(t.id)).concat(privates.filter(t=>t.is_favorite));
+ const recent=state.history.map(h=>findPublic(h.track_id)).filter(Boolean);
+ const stats=el('div','orbit-profile-stats');stats.setAttribute('aria-label','个人音乐概览');
+ for(const [icon,label,count,view] of [['heart','收藏',likes.length,'favorites'],['list','歌单',state.playlists.length,'playlists'],['time','最近播放',recent.length,'recent']]){
+  const b=button('','',()=>goto(view));b.append(paneIcon(icon),el('b','',String(count)),el('span','',label));stats.append(b);
  }
- page.append(stats);
- const localBanner=profileAction('♬','本机离线音乐',state.local.length+' 首在当前设备保存',()=>goto('local'),'private');
- localBanner.classList.add('profile-v2-local-entry');
- page.append(localBanner);
- const overview=el('section','profile-v2-section');
- overview.append(heading('继续你的音乐旅程','衔接上次聆听的旋律'));
- const playing=state.current&&((state.current.kind==='public'&&publics.some(t=>t.id===state.current.id))||(state.current.kind==='private'&&privates.some(t=>t.id===state.current.id)))?state.current:null;
- const featured=playing||recent[0]||liked[0]||privates[0]||publics[0];
+ hero.append(stats);page.append(hero,paneHeading('继续聆听'));
+ const playing=state.current,featured=playing||recent[0]||likes[0]||availableLocal()[0]||pubs[0];
  if(featured){
-  const feature=el('div','profile-v2-now');
-  const art=el('div','profile-v2-now-art','✦');setArt(featured,art);
-  const copy=el('div','profile-v2-now-copy');
-  copy.append(el('small','profile-v2-now-label',playing?'上次播放的歌曲':'为你找到一首旋律'));
-  copy.append(el('strong','',featured.title),el('span','',displayName(featured)+' · '+albumName(featured)));
-  const actions=el('div','profile-v2-now-actions');
-  actions.append(button('▶ 继续播放','profile-v2-primary',()=>{if(playing&&state.current&&key(playing)===key(state.current))void requestPlayback();else void start(featured,[featured,...recent.filter(t=>key(t)!==key(featured))])}));
-  actions.append(button('播放队列','profile-v2-secondary',()=>{$('queueDrawer').hidden=false;renderQueue()}));
-  copy.append(actions);feature.append(art,copy);overview.append(feature);
- }else overview.append(empty('从一段旋律开始','音乐馆发布歌曲或你导入本机音乐后，即可从这里继续收听。','去发现音乐',()=>goto('discover')));
- page.append(overview);
- const entry=el('section','profile-v2-section');
- entry.append(heading('我的音乐宝库','收藏、歌单与本机音乐的专属入口'));
- const entries=el('div','profile-v2-actions');
- entries.append(profileAction('♡','喜欢的音乐',liked.length+' 首心动旋律',()=>goto('favorites'),'favorite'));
- entries.append(profileAction('☷','我的歌单',state.playlists.length+' 个本机歌单',()=>goto('playlists'),'playlist'));
- entries.append(profileAction('♬','本机曲库',state.local.length+' 首设备内音乐',()=>goto('local'),'private'));
- entries.append(profileAction('⇧','上传与管理','导入设备内音乐及封面',()=>goto('local'),'upload'));
- entries.append(profileAction('♬','本地音乐与歌单',state.local.length+' 首设备内音乐',()=>goto('local'),'private'));
- entry.append(entries);page.append(entry);
- const favoritesSection=el('section','profile-v2-section');
- favoritesSection.append(heading('最近喜欢的旋律','收藏中的精选歌曲','查看全部',()=>goto('favorites')));
- favoritesSection.append(liked.length?rowList(liked.slice(0,4)):empty('还没有收藏歌曲','在歌曲旁点击 ♡，收藏喜欢的旋律。','发现歌曲',()=>goto('discover')));
- page.append(favoritesSection);
- const lists=el('section','profile-v2-section');
- lists.append(heading('自己创建的歌单','为不同旅程准备不同的音乐','全部歌单',()=>goto('playlists')));
- const mini=el('div','profile-v2-playlists');
- for(const p of state.playlists.slice(0,4)){
-  const count=state.items.filter(item=>item.playlist_id===p.id).length;
-  mini.append(profileAction('♫',p.name,count+' 首已添加歌曲',()=>{goto('playlists');state.selectedPlaylist=p.id;render()},'playlist'));
- }
- mini.append(profileAction('＋','新建歌单','收藏专属于你的冒险旋律',()=>$('playlistDialog').showModal(),'create'));
- lists.append(mini);page.append(lists);
- if(recent.length){
-  const history=el('section','profile-v2-section');
-  history.append(heading('最近听过', '本机保存的播放足迹','查看全部',()=>goto('recent')));
-  history.append(rowList(recent.slice(0,3)));page.append(history);
- }
- const account=el('section','profile-v2-section profile-v2-account');
- account.append(heading('本机数据与隐私','在你的音乐空间里安心收藏与聆听'));
- const details=el('div','profile-v2-account-grid');
- const identity=el('div','profile-v2-account-item');
- identity.append(el('span','','当前设备'),el('strong','','本机个人空间'));
- const protection=el('div','profile-v2-account-item');
- protection.append(el('span','','本机音乐权限'),el('strong','','仅当前设备可访问'));
- details.append(identity,protection);account.append(details);
- account.append(el('p','profile-v2-privacy','本机导入的音乐不会自动公开。收藏、歌单与历史仅保存在此浏览器，不跨设备同步。'));
- page.append(account);
- root.append(page);
+  const row=el('div','orbit-pane-continue'),art=el('span','orbit-pane-cover','✦'),copy=el('div');
+  setArt(featured,art);copy.append(el('strong','',featured.title),el('small','',displayName(featured)));
+  const play=paneButton('继续播放','play',()=>{if(state.current&&key(state.current)===key(featured))void requestPlayback();else void start(featured,[featured,...recent.filter(t=>key(t)!==key(featured))])},'orbit-ui-icon',true);
+  row.append(art,copy,play);page.append(row);
+ }else page.append(empty('从一段旋律开始','在音乐馆选一首歌，或者导入本机音乐。','去发现音乐',()=>goto('discover')));
+ page.append(paneHeading('本机与数据'));
+ const box=el('div','orbit-pane-entries'),backup=el('details','orbit-backup'),summary=el('summary','orbit-pane-entry'),mark=el('span','orbit-entry-icon'),copy=el('span','orbit-entry-copy');
+ mark.append(paneIcon('save'));copy.append(el('strong','','数据备份'),el('small','','导入或导出个人数据'));summary.append(mark,copy,paneIcon('next'));
+ const actions=el('div','orbit-backup-actions');actions.append(button('导出个人数据','orbit-ui-button orbit-ui-primary',exportPersonal),button('导入个人数据','orbit-ui-button',importPersonal));
+ backup.append(summary,actions);
+ box.append(paneEntry('folder','本机音乐与离线歌单','本机导入的音乐不会自动公开',()=>goto('local')),backup);
+ const note=el('p','orbit-pane-private','收藏与歌单数据仅保存在此浏览器');note.prepend(paneIcon('shield'));page.append(box,note);
 }
 function renderFavorites(root){
- const arr=availablePublic().filter(t=>state.favorites.has(t.id)).concat(availablePrivate().filter(t=>t.is_favorite));
- pageHead(root,'我喜欢的音乐','已收藏 '+arr.length+' 首收藏歌曲');
- root.append(arr.length?rowList(arr):empty('还没有收藏音乐','点击歌曲旁的 ♡，它会被添加到你的收藏中。','发现音乐',()=>goto('discover')));
+ const list=Array.from(state.favorites).reverse().map(findPublic).filter(Boolean).concat(availablePrivate().filter(t=>t.is_favorite));
+ let searchOpen=Boolean(state.favoriteSearchOpen),query=state.favoriteQuery||'',sort=state.favoriteSort||'recent';
+ const search=paneButton('搜索收藏','search',()=>{
+  searchOpen=!searchOpen;state.favoriteSearchOpen=searchOpen;input.hidden=!searchOpen;
+  search.setAttribute('aria-expanded',String(searchOpen));
+  if(searchOpen)input.focus();else{input.value='';state.favoriteQuery='';query='';draw()}
+ },'orbit-ui-icon',true);
+ search.setAttribute('aria-expanded',String(searchOpen));search.setAttribute('aria-controls','orbitFavoriteSearch');
+ const page=pane(root,'favorites','收藏','FAVORITES',search);
+ const ordered=()=>sort==='title'?sortPublicTracks(list,'title'):list;
+ page.append(paneHero('favorites','私人收藏','我喜欢的音乐',list.length+' 首收藏',list.length?paneButton('播放全部','play',()=>{const all=ordered();void start(all[0],all)},'orbit-ui-white'):null));
+ const field=el('input','orbit-pane-search');field.type='search';field.id='orbitFavoriteSearch';field.placeholder='在收藏中查找歌曲';field.setAttribute('aria-label','搜索收藏歌曲');field.value=query;
+ const input=el('div','orbit-pane-filter');input.hidden=!searchOpen;input.append(field);
+ const choose=paneSelect('收藏排序',[['recent','最近收藏'],['title','歌曲名称']],sort,value=>{sort=value;state.favoriteSort=value;draw()});
+ page.append(paneHeading('收藏歌曲',choose),input);
+ const results=el('div');page.append(results);
+ function draw(){
+  const rows=searchCatalog(query,ordered()).tracks;
+  const matches=query.trim()?rows:ordered();
+  results.replaceChildren(matches.length?paneRows(matches):query.trim()?empty('没有匹配的收藏','试试其他歌名或创作者。'):empty('还没有收藏音乐','在音乐馆点亮歌曲旁的爱心。','发现音乐',()=>goto('discover')));
+ }
+ field.oninput=()=>{query=field.value;state.favoriteQuery=query;draw()};draw();
 }
 function renderRecent(root){
  const arr=state.history.map(h=>findPublic(h.track_id)).filter(Boolean);
@@ -674,18 +649,31 @@ function renderPlaylists(root){
   else root.append(empty('歌单还是空的','在发现音乐中，点击歌曲旁的 ＋ 即可加入这张歌单。','去添加歌曲',()=>goto('discover')));
   return;
  }
- pageHead(root,'我的本机歌单','创建只属于你的 OST 歌单和播放清单','＋ 新建歌单',()=>{$('playlistDialog').showModal()});
- if(!state.playlists.length){root.append(empty('第一张歌单，从现在开始','直接创建歌单，已发布的歌曲可以自由收藏到歌单中。','创建歌单',()=>{$('playlistDialog').showModal()}));return}
- const list=el('div','playlist-panel');
+ const create=()=>$('playlistDialog').showModal();
+ const page=pane(root,'lists','我的歌单','PLAYLISTS',paneButton('＋ 新建歌单','plus',create,'orbit-ui-primary orbit-pane-create'));
+ const featured=state.playlists.find(p=>playlistTracks(p.id).length)||state.playlists[0];
+ const open=id=>{state.selectedPlaylist=id;render()};
+ if(featured){
+  const tracks=playlistTracks(featured.id);
+  page.append(paneHero('lists','我的歌单',featured.name,tracks.length+' 首曲目',tracks.length?paneButton('播放全部','play',()=>start(tracks[0],tracks),'orbit-ui-white'):paneButton('打开歌单','next',()=>open(featured.id),'orbit-ui-white')));
+ }else page.append(paneHero('lists','我的歌单','为旅程建一张歌单','把想一起听的旋律收进同一张歌单。',paneButton('创建歌单','plus',create,'orbit-ui-white')));
+ page.append(paneHeading('歌单库',el('span','orbit-pane-muted',state.playlists.length+' 个歌单')));
+ if(!state.playlists.length){page.append(empty('这里还没有歌单','创建后，可从音乐馆把歌曲加入歌单。'));return}
+ const list=el('div','orbit-listcards');
  for(const p of state.playlists){
-  const item=el('div','playlist-item'),left=el('div'),right=el('div');
-  left.append(el('strong','',p.name),el('small','',state.items.filter(i=>i.playlist_id===p.id).length+' 首歌曲'));
-  right.append(button('打开','',()=>{state.selectedPlaylist=p.id;render()}));
-  right.append(button('重命名','',()=>renamePlaylist(p.id,p.name)));
-  right.append(button('删除','',()=>deletePlaylist(p.id,p.name)));
-  item.append(left,right);list.append(item);
+  const card=el('div','orbit-playlist-card'),tracks=playlistTracks(p.id),tile=button('','orbit-playlist-open',()=>open(p.id));
+  tile.setAttribute('aria-label','打开歌单 '+p.name);
+  const mosaic=el('span','orbit-playlist-mosaic');mosaic.setAttribute('aria-hidden','true');
+  for(let i=0;i<4;i++){
+   const block=el('span','','✦');if(tracks.length)setArt(tracks[i%tracks.length],block);mosaic.append(block);
+  }
+  const copy=el('span','orbit-playlist-copy');copy.append(el('strong','',p.name),el('small','',tracks.length+' 首曲目'));
+  tile.append(mosaic,copy,paneIcon('next'));
+  const menus=el('details','orbit-playlist-menu'),toggle=el('summary');toggle.setAttribute('aria-label','管理歌单 '+p.name);toggle.append(paneIcon('more'));
+  const actions=el('div','orbit-playlist-tools');actions.append(button('重命名','',()=>renamePlaylist(p.id,p.name)),button('删除','',()=>deletePlaylist(p.id,p.name)));
+  menus.append(toggle,actions);card.append(tile,menus);list.append(card);
  }
- root.append(list);
+ page.append(list,button('＋ 新建空白歌单','orbit-pane-new',create));
 }
 function renderPrivate(root){renderLocal(root)}
 function normalizedSearch(text){return String(text||'').normalize('NFKC').toLocaleLowerCase().trim()}

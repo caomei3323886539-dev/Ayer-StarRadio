@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {startStaticServer} from './range-static-server.mjs';
+const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const server=await startStaticServer(),b=await chromium.launch({executablePath:process.env.RADIO_CHROMIUM||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+try{
+ for(const [width,height,mobile] of [[360,640,true],[430,930,true],[1280,800,false]]){
+  const c=await b.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,acceptDownloads:true}),p=await c.newPage(),errors=[];
+  p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.message));await p.goto(server.root+'music.html');
+  const nav=mobile?'.mobile-nav':'.side-nav',goto=id=>p.locator(nav+' [data-view="'+id+'"]').first().click();
+  const title=t=>p.locator('#viewRoot h1').filter({hasText:t}).first();
+  const shot=async(name)=>{if(width===430&&process.env.RADIO_SCREENSHOT_DIR){await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await p.screenshot({path:process.env.RADIO_SCREENSHOT_DIR+'/'+name+'.png'})}};
+  await goto('discover');await title('音乐馆').waitFor();
+  const first=p.locator('.orbit-pane-rows .track-row').first();await first.getByRole('button',{name:'收藏 Everblue',exact:true}).click();
+  const expected=await p.evaluate(()=>JSON.parse(localStorage.getItem('ayer-radio-static-personal-v1')).favorites.length);assert.equal(expected,1);
+  await p.getByRole('button',{name:'播放推荐',exact:true}).click();await p.waitForFunction(()=>document.querySelector('audio').currentTime>.15);await shot('library');
+  await p.getByRole('combobox',{name:'歌曲排序'}).selectOption('title');
+  await p.getByRole('button',{name:'专辑',exact:true}).click();await title('专辑合集').waitFor();
+  await goto('discover');await p.getByRole('button',{name:'创作者',exact:true}).click();await title('歌手与创作者').waitFor();
+  await goto('playlists');await title('我的歌单').waitFor();
+  assert(await p.getByText('这里还没有歌单',{exact:true}).isVisible());
+  await p.getByRole('button',{name:'＋ 新建歌单',exact:true}).click();
+  await p.locator('#playlistName').fill('验收 · 云端漫游');
+  await p.locator('#playlistForm button[type=submit]').click();
+  await p.getByRole('button',{name:'打开歌单 验收 · 云端漫游',exact:true}).waitFor();
+  await goto('discover');await p.locator('.orbit-pane-rows').getByRole('button',{name:'添加 Everblue 到歌单',exact:true}).click();
+  await p.locator('#addDialog').getByRole('button',{name:'加入',exact:true}).click();
+  await goto('playlists');await p.waitForFunction(()=>document.querySelector('.orbit-playlist-copy small')?.textContent==='1 首曲目');
+  await shot('lists');
+  await p.getByRole('button',{name:'打开歌单 验收 · 云端漫游',exact:true}).click();
+  assert(await p.locator('.playlist-edit-title').getByText('Everblue',{exact:true}).isVisible());
+  await p.getByRole('button',{name:'播放全部'}).click();
+  await goto('favorites');await title('收藏').waitFor();
+  await p.locator('.orbit-pane-rows').getByText('Everblue',{exact:true}).waitFor();await shot('favorites');
+  await p.getByRole('button',{name:'搜索收藏',exact:true}).click();
+  const search=p.getByRole('searchbox',{name:'搜索收藏歌曲'});
+  await search.fill('不匹配的名字');assert(await p.getByText('没有匹配的收藏',{exact:true}).isVisible());
+  await search.fill('Everblue');assert(await p.locator('.orbit-pane-rows').getByText('Everblue',{exact:true}).isVisible());
+  await p.getByRole('button',{name:'搜索收藏',exact:true}).click();
+  await goto('profile');await title('我的').waitFor();await shot('profile');
+  await p.getByRole('button',{name:'编辑昵称',exact:true}).click();await p.locator('#profileDisplayName').fill('星轨验收');
+  await p.getByRole('button',{name:'保存昵称',exact:true}).click();
+  assert(await p.getByRole('heading',{name:'星轨验收',exact:true}).isVisible());
+  await p.locator('.orbit-backup summary').click();
+  const dl=p.waitForEvent('download');await p.getByRole('button',{name:'导出个人数据',exact:true}).click();assert((await dl).suggestedFilename().endsWith('.json'));
+  assert(await p.getByRole('button',{name:'导入个人数据',exact:true}).isVisible());
+  await p.locator('.orbit-profile-pane').getByRole('button',{name:/本机音乐与离线歌单/}).click();assert(await p.locator('.unified-local').isVisible());
+  await p.reload();await goto('profile');
+  assert(await p.getByRole('heading',{name:'星轨验收',exact:true}).isVisible());
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('ayer-radio-static-personal-v1')).items.length),1);
+  await p.evaluate(()=>navigator.serviceWorker.ready);
+  assert(await p.evaluate(async()=>Boolean(await caches.match(new URL('./music.css?v=sections1',location.href).href))));
+  assert.deepEqual(errors,[]);await c.close();console.log('FOUR SECTIONS PASS '+width+'x'+height);
+ }
+}finally{await b.close();await server.close()}
