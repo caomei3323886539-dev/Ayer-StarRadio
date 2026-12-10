@@ -53,7 +53,7 @@ $('edit').addEventListener('submit',e=>{
   if(!$('approved').checked||!Object.keys(changes).length)throw Error('请确认待审核变更');
   if(('title'in changes&&!changes.title)||('artist'in changes&&!changes.artist)||['title','artist','album'].some(k=>changes[k]?.length>200)||enc.encode(changes.lyrics??'').length>1048576)throw Error('曲目资料或歌词长度无效');
   const patch={format:'astral-radio-metadata-change-v1',track_id:selected.track_id,approved:true,expected:{updated_at:selected.updated_at,title:original(selected,'title'),artist:original(selected,'artist'),album:original(selected,'album'),lyrics:original(selected,'lyrics'),audio_sha256:selected.audio.sha256,cover_sha256:selected.cover.sha256},changes};
-  const blob=new Blob([JSON.stringify(patch,null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='radio-metadata-'+selected.track_id+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);$('status').textContent='审核变更包已导出。尚未修改公开曲库。';
+  const blob=new Blob([JSON.stringify(patch,null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='radio-metadata-'+selected.track_id+'-'+crypto.randomUUID().replaceAll('-','').slice(0,12)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);$('status').textContent='审核变更包已导出。尚未修改公开曲库。';
  }catch(err){$('status').textContent=err.message}
 });
 async function start(){try{
