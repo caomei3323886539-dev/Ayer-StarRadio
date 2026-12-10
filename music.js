@@ -323,12 +323,7 @@ function renderHome(root){
   offline.append(rowList(localSongs.slice().sort((a,b)=>b.addedAt-a.addedAt).slice(0,4)));
   page.append(offline);
  }
- if(state.user){
-  const personal=[...availablePrivate().slice(0,4)];
-  const mine=el('section','ayer-recommend section');
-  mine.append(heading('继续聆听我的音乐','仅当前设备可访问的私人歌曲','进入私人曲库',()=>goto('private')));
-  mine.append(personal.length?rowList(personal):empty('本机音乐馆尚无歌曲','上传的私人歌曲不会自动公开。'));page.append(mine);
- }
+
  if(creators.size){
   const section=el('section','section');
   section.append(heading('音乐旅途的创作者','每一段旋律都有自己的故事','全部创作者',()=>goto('artists')));
@@ -516,7 +511,7 @@ function renderProfile(root){
  const banner=el('div','profile-v2-hero-copy');
  banner.append(el('span','profile-v2-eyebrow','✦ AYER STAR MUSIC · TRAVELER ARCHIVE'));
  banner.append(el('h1','',user?'我的星音空间':'欢迎来到星音电台'));
- banner.append(el('p','',user?'把喜欢的旋律收藏成自己的旅程。音乐、歌单与私人曲库，在这里继续。':'聆听艾耶尔大陆的旋律。登录后可管理收藏、在线歌单及本机音乐馆。'));
+ banner.append(el('p','',user?'把喜欢的旋律收藏成自己的旅程。音乐、歌单与本机曲库，在这里继续。':'聆听艾耶尔大陆的旋律。登录后可管理收藏、在线歌单及本机音乐馆。'));
  const avatar=el('div','profile-v2-avatar');
  avatar.setAttribute('aria-hidden','true');
  avatar.append(el('span','profile-v2-avatar-star','✦'),el('span','profile-v2-avatar-ring',''));
@@ -572,7 +567,7 @@ say('旅人昵称已更新。');render();
   ['♡','喜欢的旋律',liked.length,'favorites','favorites'],
   ['☷','我的歌单',state.playlists.length,'playlists','playlists'],
   ['◷','收听足迹',recent.length,'recent','recent'],
-  ['♬','私人音乐',privates.length,'private','private']
+  ['♬','本机音乐',state.local.length,'local','private']
  ];
  const stats=el('section','profile-v2-stats');
  stats.setAttribute('aria-label','个人音乐资料概览');
@@ -600,14 +595,14 @@ say('旅人昵称已更新。');render();
   actions.append(button('▶ 继续播放','profile-v2-primary',()=>{if(playing&&state.current&&key(playing)===key(state.current))void requestPlayback();else void start(featured,[featured,...recent.filter(t=>key(t)!==key(featured))])}));
   actions.append(button('播放队列','profile-v2-secondary',()=>{$('queueDrawer').hidden=false;renderQueue()}));
   copy.append(actions);feature.append(art,copy);overview.append(feature);
- }else overview.append(empty('从一段旋律开始','音乐馆发布歌曲或你上传私人音乐后，即可从这里继续收听。','去发现音乐',()=>goto('discover')));
+ }else overview.append(empty('从一段旋律开始','音乐馆发布歌曲或你导入本机音乐后，即可从这里继续收听。','去发现音乐',()=>goto('discover')));
  page.append(overview);
  const entry=el('section','profile-v2-section');
- entry.append(heading('我的音乐宝库','收藏、歌单与私人音乐的专属入口'));
+ entry.append(heading('我的音乐宝库','收藏、歌单与本机音乐的专属入口'));
  const entries=el('div','profile-v2-actions');
  entries.append(profileAction('♡','喜欢的音乐',liked.length+' 首心动旋律',()=>goto('favorites'),'favorite'));
  entries.append(profileAction('☷','我的歌单',state.playlists.length+' 个本机歌单',()=>goto('playlists'),'playlist'));
- entries.append(profileAction('♬','本机曲库',privates.length+' 首仅自己可见的音乐',()=>goto('private'),'private'));
+ entries.append(profileAction('♬','本机曲库',state.local.length+' 首设备内音乐',()=>goto('local'),'private'));
  entries.append(profileAction('⇧','上传与管理','导入设备内音乐及封面',()=>goto('local'),'upload'));
  entries.append(profileAction('♬','本地音乐与歌单',state.local.length+' 首设备内音乐',()=>goto('local'),'private'));
  entry.append(entries);page.append(entry);
@@ -1140,7 +1135,7 @@ function attach(){
  $('mobileSearchToggle').onclick=()=>setMobileSearchOpen(!document.querySelector('.topbar').classList.contains('search-open'),true);
  $('searchInput').addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.topbar').classList.contains('search-open')){e.stopPropagation();setMobileSearchOpen(false,true);$('mobileSearchToggle').focus()}});
  $('accountBtn').onclick=openAuth;
- $('closeAuth').onclick=()=>$('authDialog').close();
+
  $('closePlaylist').onclick=()=>$('playlistDialog').close();
  $('closeAdd').onclick=()=>{$('addDialog').close();state.pendingAdd=null};
  $('closeLyrics').onclick=closePlayerDetail;
@@ -1162,8 +1157,7 @@ function attach(){
  $('detailRepeat').onclick=()=>{state.repeat=!state.repeat;updatePlayer();void saveCloudCheckpoint(true)};
  $('detailQueueBtn').onclick=()=>{closePlayerDetail();$('queueDrawer').hidden=false;renderQueue()};
  $('detailSeek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value)/100*audio.duration};
- $('authForm').onsubmit=e=>e.preventDefault();
- $('signUp').onclick=null;$('signOut').onclick=null;
+
 $('playlistForm').onsubmit=async e=>{
   e.preventDefault();if(!requireUser())return;
   const name=$('playlistName').value.trim();if(!name)return;
@@ -1228,4 +1222,4 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
  setInterval(()=>{if(document.visibilityState==='visible')loadAll()},60000);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
-attach();void loadLocalLibrary().then(()=>loadAll());
+hydratePersonal();personalHydrated=true;attach();void loadLocalLibrary().then(()=>loadAll());
