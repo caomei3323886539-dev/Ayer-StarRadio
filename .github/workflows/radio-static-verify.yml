@@ -30,6 +30,8 @@ jobs:
           node --check sw.js
           node scripts/validate-static-catalog.mjs
           if grep -Ei 'supabase\.co|supabase-js' music.js music.html index.html cloud.html public.html sw.js; then exit 1; fi
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Decode all audio and artwork
         run: |
           python - <<'PY'
