@@ -927,13 +927,17 @@ function setMobileSearchOpen(open,clearOnClose=false){
  if(open)$('searchInput').focus();
  else if(clearOnClose&&state.search){state.search='';$('searchInput').value='';render()}
 }
+function syncDetailTimeline(){
+ const seek=$('detailSeek'),v=Number.isFinite(audio.duration)&&audio.duration>0?Math.max(0,Math.min(100,100*audio.currentTime/audio.duration)):0;
+ seek.value=String(v);seek.style.setProperty('--filled',v+'%');
+}
 function updatePlayer(){
  updateMiniProgress();
  const t=state.current;
  $('nowTitle').textContent=t?t.title:'等待播放';
  $('nowArtist').textContent=t?displayName(t):'在音乐馆选择一首歌曲';
  $('playBtn').textContent=audio.paused?'▶':'Ⅱ';
- $('detailPlay').textContent=audio.paused?'▶':'Ⅱ';
+ $('detailPlay').dataset.paused=String(audio.paused);
  $('detailPlay').setAttribute('aria-label',audio.paused?'播放':'暂停');
  $('playBtn').setAttribute('aria-label',audio.paused?'播放':'暂停');
  $('likeNow').textContent=t&&isLiked(t)?'♥':'♡';
@@ -943,17 +947,23 @@ function updatePlayer(){
  $('repeatBtn').textContent=state.repeat?'↻¹':'↻';
  $('detailShuffle').classList.toggle('active',state.shuffle);
  $('detailRepeat').classList.toggle('active',state.repeat);
- $('detailRepeat').textContent=state.repeat?'↻¹':'↻';
+ $('detailRepeat').setAttribute('aria-pressed',String(state.repeat));
+ $('detailShuffle').setAttribute('aria-pressed',String(state.shuffle));
  $('vinyl').classList.toggle('is-playing',!!t&&!audio.paused&&!audio.ended&&audio.readyState>=2);
  $('lyricDisc').classList.toggle('is-playing',!!t&&!audio.paused&&!audio.ended&&audio.readyState>=2);
  $('tonearm').classList.toggle('is-playing',!!t&&!audio.paused&&!audio.ended&&audio.readyState>=2);
  $('lyricHeading').textContent=t?t.title:'实时歌词';
  $('lyricArtist').textContent=t?displayName(t):'星音电台';
+ const album=typeof t?.album==='string'?t.album.trim():'';
+ $('detailAlbum').textContent=album;$('detailAlbum').hidden=!album;
+ const edition=album.match(/\bvol\.?\s*(\d+)\b/i);
+ $('detailVolumeTag').textContent=edition?'VOL. '+edition[1].padStart(2,'0'):'';
+ $('detailVolumeTag').hidden=!edition;
  $('timeNow').textContent=formatTime(audio.currentTime);
  $('timeTotal').textContent=formatTime(audio.duration);
  $('detailTimeNow').textContent=formatTime(audio.currentTime);
  $('detailTimeTotal').textContent=formatTime(audio.duration);
- if(Number.isFinite(audio.duration)&&audio.duration>0)$('detailSeek').value=String(100*audio.currentTime/audio.duration);
+ syncDetailTimeline();
  if(t){
   const signature=key(t);
   if($('playerArt').dataset.song!==signature){
@@ -1156,7 +1166,7 @@ function attach(){
  $('detailShuffle').onclick=()=>{state.shuffle=!state.shuffle;updatePlayer();void saveCloudCheckpoint(true)};
  $('detailRepeat').onclick=()=>{state.repeat=!state.repeat;updatePlayer();void saveCloudCheckpoint(true)};
  $('detailQueueBtn').onclick=()=>{closePlayerDetail();$('queueDrawer').hidden=false;renderQueue()};
- $('detailSeek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value)/100*audio.duration};
+ $('detailSeek').oninput=e=>{const seek=e.currentTarget;seek.style.setProperty('--filled',seek.value+'%');if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=Number(seek.value)/100*audio.duration};
 
 $('playlistForm').onsubmit=async e=>{
   e.preventDefault();if(!requireUser())return;
@@ -1184,6 +1194,7 @@ $('playlistDialog').close();$('playlistName').value='';
   audio.volume=v;
   $('volume').value=String(v);
   $('detailVolume').value=String(v);
+  $('detailVolume').style.setProperty('--filled',(v*100)+'%');
   $('detailVolumeValue').textContent=Math.round(v*100)+'%';
   try{localStorage.setItem('ayer-music-volume-v2',String(v))}catch(_e){}
  }
@@ -1197,7 +1208,7 @@ $('playlistDialog').close();$('playlistName').value='';
   if(Number.isFinite(audio.duration)&&audio.duration>0)$('seekBar').value=String(100*audio.currentTime/audio.duration);
   $('timeNow').textContent=formatTime(audio.currentTime);
   $('detailTimeNow').textContent=formatTime(audio.currentTime);
-  if(Number.isFinite(audio.duration)&&audio.duration>0)$('detailSeek').value=String(100*audio.currentTime/audio.duration);
+  syncDetailTimeline();
   updateLyric();
   updateMediaPosition();
   if(!audio.paused){recoveryPosition=audio.currentTime;void saveCloudCheckpoint();if(Date.now()-lastLocalSave>=10000){lastLocalSave=Date.now();persistLocalQueue()}}
