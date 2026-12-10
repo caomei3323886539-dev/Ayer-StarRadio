@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#dceeff">
+<meta name="theme-color" content="#e8f3ff">
 <meta name="description" content="艾耶尔大陆·星音电台：原创音乐、专辑、歌单、实时歌词与私人音乐库。">
 <title>星音电台 · 艾耶尔大陆在线音乐平台</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="preload" as="image" href="./assets/ayer_home_harpist.webp">
-<link rel="stylesheet" href="./music.css?v=orbit1">
+<link rel="preload" as="image" href="./assets/orbit-home-hero.webp">
+<link rel="stylesheet" href="./music.css?v=home1">
 </head>
 <body>
 <div class="app-shell">
@@ -41,13 +41,12 @@
 
   <div class="workspace">
     <header class="topbar">
-      <button type="button" class="icon-btn mobile-menu" id="mobileMenu" aria-label="打开菜单">☰</button>
-      <a class="mobile-brand" href="./music.html">✦ 星音电台</a>
-      <button type="button" class="icon-btn mobile-search-toggle" id="mobileSearchToggle" aria-controls="searchInput" aria-expanded="false" aria-label="展开搜索">⌕</button>
+      <button type="button" class="icon-btn mobile-menu orbit-masthead" id="mobileMenu" aria-label="星音电台，打开菜单"><svg class="orbit-logo" viewBox="0 0 52 44" fill="none" aria-hidden="true"><ellipse cx="26" cy="23" rx="24" ry="10" transform="rotate(-33 26 23)" stroke="#5d88c2" stroke-width=".85" stroke-dasharray="64 7 12 5"/><path fill="#456db0" d="M25 4c1.8 14 4.6 16.6 17 18-12.4 1.5-15.2 4-17 18-1.8-14-4.6-16.5-17-18 12.4-1.4 15.2-4 17-18Z"/><path fill="#7f9fd1" d="m39 8 1 2.5L43 12l-3 1-1 3-1.2-3L35 12l2.8-1.5Z"/></svg><span>星音电台<small>ASTRAL RADIO</small></span></button>
+      <button type="button" class="icon-btn mobile-search-toggle" id="mobileSearchToggle" aria-controls="searchInput" aria-expanded="false" aria-label="展开搜索"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
       <div class="search-wrap"><span aria-hidden="true">⌕</span><label class="sr-only" for="searchInput">搜索歌曲、歌手或专辑</label><input id="searchInput" autocomplete="off" placeholder="搜索歌曲、歌手、专辑…"><kbd>⌕</kbd></div>
       <div class="account-actions">
         <span class="connection" id="connection">公开模式</span>
-        <button type="button" id="accountBtn" class="pill accent">我的音乐</button>
+        <button type="button" id="accountBtn" class="pill accent" aria-label="我的音乐"><span>我的音乐</span><img src="./assets/orbit-home-profile.webp" width="34" height="34" alt=""></button>
       </div>
     </header>
 
@@ -59,11 +58,11 @@
 </div>
 
 <nav class="mobile-nav ayer-celestial-nav" aria-label="星音电台底部导航">
-  <button type="button" data-view="home" class="active" aria-label="首页" aria-current="page"><span class="ayer-nav-art" aria-hidden="true"><img src="./assets/nav-home.svg" alt="" width="40" height="37"></span><span class="ayer-nav-label">首页</span></button>
-  <button type="button" data-view="discover" aria-label="音乐馆"><span class="ayer-nav-art" aria-hidden="true"><img src="./assets/nav-discover.svg" alt="" width="40" height="37"></span><span class="ayer-nav-label">音乐馆</span></button>
-  <button type="button" data-view="playlists" aria-label="歌单"><span class="ayer-nav-art" aria-hidden="true"><img src="./assets/nav-playlists.svg" alt="" width="40" height="37"></span><span class="ayer-nav-label">歌单</span></button>
-  <button type="button" data-view="favorites" aria-label="收藏"><span class="ayer-nav-art" aria-hidden="true"><img src="./assets/nav-favorites.svg" alt="" width="40" height="37"></span><span class="ayer-nav-label">收藏</span></button>
-  <button type="button" data-view="profile" aria-label="我的"><span class="ayer-nav-art" aria-hidden="true"><img src="./assets/nav-profile.svg" alt="" width="40" height="37"></span><span class="ayer-nav-label">我的</span></button>
+  <button type="button" data-view="home" class="active" aria-label="首页" aria-current="page"><span class="ayer-nav-art" aria-hidden="true"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></svg></span><span class="ayer-nav-label">首页</span></button>
+  <button type="button" data-view="discover" aria-label="音乐馆"><span class="ayer-nav-art" aria-hidden="true"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 17V6l12-2v11M8 9l12-2"/><ellipse cx="5.6" cy="18" rx="2.4" ry="1.8"/><ellipse cx="17.6" cy="16" rx="2.4" ry="1.8"/></svg></span><span class="ayer-nav-label">音乐馆</span></button>
+  <button type="button" data-view="playlists" aria-label="歌单"><span class="ayer-nav-art" aria-hidden="true"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8V5H4v14h9M7 9h9m-9 4h6m-6 3h4m6-4 5 3.5-5 3.5Z"/></svg></span><span class="ayer-nav-label">歌单</span></button>
+  <button type="button" data-view="favorites" aria-label="收藏"><span class="ayer-nav-art" aria-hidden="true"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.4 12.7a4.5 4.5 0 0 1 6.4-6.3L12 7.5l1.2-1.1a4.5 4.5 0 0 1 6.4 6.3Z"/></svg></span><span class="ayer-nav-label">收藏</span></button>
+  <button type="button" data-view="profile" aria-label="我的"><span class="ayer-nav-art" aria-hidden="true"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M4 21v-1.3a8 7 0 0 1 16 0V21Z"/></svg></span><span class="ayer-nav-label">我的</span></button>
 </nav>
 
 <div class="player" id="player">
@@ -75,9 +74,9 @@
   <div class="player-center">
     <div class="player-controls">
       <button type="button" id="shuffleBtn" class="icon-btn minor" title="随机播放" aria-label="随机播放">⤨</button>
-      <button type="button" id="prevBtn" class="icon-btn" title="上一首" aria-label="上一首">⏮</button>
+      <button type="button" id="prevBtn" class="icon-btn" title="上一首" aria-label="上一首"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 5v14L8.5 12zM5 5h2v14H5z"/></svg></button>
       <button type="button" id="playBtn" class="play-main" title="播放或暂停" aria-label="播放或暂停">▶</button>
-      <button type="button" id="nextBtn" class="icon-btn" title="下一首" aria-label="下一首">⏭</button>
+      <button type="button" id="nextBtn" class="icon-btn" title="下一首" aria-label="下一首"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 5l10.5 7L5 19zM17 5h2v14h-2z"/></svg></button>
       <button type="button" id="repeatBtn" class="icon-btn minor" title="顺序循环/单曲循环" aria-label="切换循环模式">↻</button>
     </div>
     <div class="timeline"><span id="timeNow">0:00</span><label class="sr-only" for="seekBar">播放进度</label><input id="seekBar" type="range" value="0" min="0" max="100" step="0.1"><span id="timeTotal">0:00</span></div>
@@ -121,6 +120,6 @@
 
 <div class="backdrop" id="backdrop" hidden></div>
 <label class="sr-only" for="localImport">从设备导入本地音频文件</label><input id="localImport" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.aac,.m4a" multiple hidden>
-<script type="module" src="./music.js?v=orbit1"></script>
+<script type="module" src="./music.js?v=home1"></script>
 </body>
 </html>
