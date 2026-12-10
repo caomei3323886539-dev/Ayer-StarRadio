@@ -18,6 +18,11 @@ let bytes=0;for(const file of new Set(required)){
  const dest=path.join(out,file);await mkdir(path.dirname(dest),{recursive:true});await copyFile(file,dest);bytes+=data.length;
 }
 const commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const workerPath=path.join(out,'sw.js');
+const worker=await readFile(workerPath,'utf8');
+const revision='v2-'+commit.slice(0,12);
+if(!worker.includes("const CACHE=PREFIX+'v2-beta3';"))throw Error('Unknown cache version marker');
+await writeFile(workerPath,worker.replace("const CACHE=PREFIX+'v2-beta3';","const CACHE=PREFIX+'"+revision+"';").replace("'./data/tracks.json',","'./data/tracks.json','./version.json',"));
 await writeFile(path.join(out,'.nojekyll'),'');
 await writeFile(path.join(out,'version.json'),JSON.stringify({version:process.env.RADIO_VERSION||'2.0.0-rc.1',source_commit:commit,tracks:catalog.tracks.length,media_bytes:catalog.tracks.reduce((n,t)=>n+t.audio.bytes+t.cover.bytes,0)},null,2)+'\n');
 if(bytes>=1_000_000_000)throw Error('GitHub Pages size limit exceeded');
