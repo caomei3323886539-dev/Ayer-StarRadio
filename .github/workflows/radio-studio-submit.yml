@@ -1,4 +1,4 @@
-name: Radio Studio Beta 3.1 submission
+name: Radio Studio V2.1.0 submission
 on:
   push:
     branches: [migration/radio-static-v2]
@@ -79,7 +79,7 @@ jobs:
       - name: Upload verified public site only
         uses: actions/upload-artifact@v4
         with:
-          name: Ayer-StarRadio-V2.1-Beta3.1
+          name: Ayer-StarRadio-V2.1.0
           path: dist-radio-pages/
           include-hidden-files: true
           retention-days: 14
@@ -96,7 +96,7 @@ jobs:
           git read-tree --empty
           git -C "$GITHUB_WORKSPACE/dist-radio-pages" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$GITHUB_WORKSPACE/dist-radio-pages" add -A -f -- .
           tree=$(git write-tree)
-          commit=$(printf 'Verified Studio Beta 3.1 submission candidate\n' | git commit-tree "$tree" -p "$parent")
+          commit=$(printf 'Verified Studio V2.1.0 submission candidate\n' | git commit-tree "$tree" -p "$parent")
           branch="pages/studio-submit-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git push origin "$commit:refs/heads/$branch"
           echo "Candidate: $branch ($commit)" >> "$GITHUB_STEP_SUMMARY"
