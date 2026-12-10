@@ -1,4 +1,4 @@
-name: Radio RC1 independent release
+name: Radio V2.0 independent release
 on:
   push:
     branches: [migration/radio-static-v2]
@@ -7,6 +7,8 @@ on:
       - 'music/**'
       - 'covers/**'
       - 'scripts/prepare-radio-release.mjs'
+      - 'scripts/test-release-expansion.mjs'
+      - 'scripts/validate-static-catalog.mjs'
       - 'scripts/build-radio-release.mjs'
       - 'scripts/test-radio-release-*.mjs'
       - '.github/workflows/radio-independent-release.yml'
@@ -64,7 +66,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate isolated release expansion and safety
+        run: node scripts/test-release-expansion.mjs
       - name: Prepare approved public catalog and verify media
+        env:
+          RADIO_VERSION: '2.0.0'
         run: |
           node scripts/prepare-radio-release.mjs
           EXPECTED_TRACKS=$(node -p "require('./data/tracks.json').tracks.length") node scripts/validate-static-catalog.mjs
@@ -94,7 +100,7 @@ jobs:
       - name: Save verified site artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ayer-StarRadio-RC1-pages
+          name: Ayer-StarRadio-V2-pages
           path: dist-radio-pages/
           include-hidden-files: true
           retention-days: 14
@@ -109,7 +115,7 @@ jobs:
           git read-tree --empty
           git -C "$GITHUB_WORKSPACE/dist-radio-pages" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$GITHUB_WORKSPACE/dist-radio-pages" add -A -f -- .
           tree=$(git write-tree)
-          commit=$(printf 'Verified independent radio release candidate\n' | git commit-tree "$tree" -p "$parent")
+          commit=$(printf 'Verified Astral Radio V2 release candidate\n' | git commit-tree "$tree" -p "$parent")
           branch="pages/radio-candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git push origin "$commit:refs/heads/$branch"
           echo "Candidate: $branch ($commit)" >> "$GITHUB_STEP_SUMMARY"
