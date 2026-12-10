@@ -2,6 +2,8 @@ import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const count=JSON.parse(await readFile('data/tracks.json','utf8')).tracks.length;
+const version=JSON.parse(await readFile('version.json','utf8'));
+const revision='v2-'+version.source_commit.slice(0,12);
 import {startStaticServer} from './range-static-server.mjs';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -16,7 +18,7 @@ try{
  await page.locator('.mobile-nav button[data-view=discover]').click();
  await page.waitForFunction(n=>document.querySelectorAll('#viewRoot .track-row').length===n,count);
  const result=await page.evaluate(async()=>({scope:(await navigator.serviceWorker.ready).scope,keys:await caches.keys(),catalog:!!await caches.match(new URL('./data/tracks.json',location.href).href)}));
- assert.equal(result.scope,root);assert.ok(result.catalog);assert.ok(result.keys.some(k=>k.endsWith('v2-beta3')));
+ assert.equal(result.scope,root);assert.ok(result.catalog);assert.ok(result.keys.some(k=>k.endsWith(revision)));
  await page.locator('#viewRoot .track-row').first().locator('button[aria-label^="收藏"]').click();
  await context.setOffline(true);await page.reload();
  await page.locator('.mobile-nav button[data-view=discover]').click();
