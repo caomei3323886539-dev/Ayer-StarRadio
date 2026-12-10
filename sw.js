@@ -1,6 +1,6 @@
 /* Ayer Star Music v0.8.0: shell-only PWA, never cache protected media. */
-const CACHE='ayer-star-radio-static-v2';
-const SHELL=['./','./index.html','./music.html','./music.css?v=0999','./music.js?v=static2','./local-library.js?v=0994','./assets/ayer-home-sky.svg','./assets/ayer-harpist.svg','./assets/nav-frame.svg','./assets/nav-home.svg','./assets/nav-discover.svg','./assets/nav-playlists.svg','./assets/nav-favorites.svg','./assets/nav-profile.svg','./manifest.webmanifest','./icon.svg'];
+const CACHE='ayer-star-radio-static-v2-beta2';
+const SHELL=['./','./index.html','./music.html','./music.css?v=0999','./music.js?v=static2b2','./local-library.js?v=0994','./assets/ayer-home-sky.svg','./assets/ayer-harpist.svg','./assets/nav-frame.svg','./assets/nav-home.svg','./assets/nav-discover.svg','./assets/nav-playlists.svg','./assets/nav-favorites.svg','./assets/nav-profile.svg','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ayer-star-radio-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
