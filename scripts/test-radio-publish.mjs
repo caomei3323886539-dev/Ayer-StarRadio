@@ -11,7 +11,8 @@ try{
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(root))external.push(r.url())});
  await context.route(url=>/^https?:/.test(url.href)&&!url.href.startsWith(root),r=>r.abort());
  await page.goto(root+'studio/index.html');await page.getByRole('link',{name:'提交与发布'}).click();
- await page.waitForFunction(()=>document.querySelector('#siteVersion').textContent==='2.1.0-beta.3.1');
+ const expected=JSON.parse(await readFile('version.json','utf8'));
+ await page.waitForFunction(v=>document.querySelector('#siteVersion').textContent===v,expected.version);
  assert.equal(await page.locator('#uploadLink').getAttribute('aria-disabled'),'true');
  await page.locator('#submission').setInputFiles({name:'private-draft.json',mimeType:'application/json',buffer:Buffer.from('{}')});
  await page.waitForFunction(()=>document.querySelector('#fileStatus').textContent.includes('文件名不符合'));
