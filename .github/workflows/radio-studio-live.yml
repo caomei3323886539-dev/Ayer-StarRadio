@@ -1,0 +1,84 @@
+name: Radio Studio RC1 hosted verification
+on:
+  push:
+    branches: [migration/radio-static-v2]
+    paths:
+      - '.github/workflows/radio-studio-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: read
+jobs:
+  live:
+    if: github.ref == 'refs/heads/migration/radio-static-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify published branch and actual HTTPS resources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{html_url,build_type,source,status}'
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const root='https://caomei3323886539-dev.github.io/Ayer-StarRadio/';
+          let version;
+          for(let attempt=0;attempt<20;attempt++){
+            const r=await fetch(root+'version.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+            if(r.ok){version=await r.json();if(version.version==='2.1.0-beta.3.1')break}
+            await delay(5000);
+          }
+          assert.equal(version?.version,'2.1.0-beta.3.1');
+          assert.equal(version.source_commit,'94f8552342a76e8dcc79c1778131ba1b481eeb8f');
+          const response=await fetch(root+'data/tracks.json',{signal:AbortSignal.timeout(20000)});
+          assert.ok(response.ok);
+          const {tracks}=await response.json();assert.equal(tracks.length,12);
+          for(const t of tracks){
+            const a=await fetch(root+t.audio.path,{headers:{Range:'bytes=0-63'},signal:AbortSignal.timeout(20000)});
+            assert.equal(a.status,206);assert.equal(a.headers.get('content-range'),'bytes 0-63/'+t.audio.bytes);
+            assert.equal((await a.arrayBuffer()).byteLength,64);
+            const c=await fetch(root+t.cover.path,{method:'HEAD',signal:AbortSignal.timeout(20000)});assert.ok(c.ok);
+          }
+          for(const [path,marker] of [['music.html','./studio/index.html'],['studio/index.html','音乐发布工作台'],['studio/library.html','曲库与专辑管理'],['studio/publish.html','提交与发布'],['studio/studio.js','crypto.randomUUID'],['studio/library.js','astral-radio-metadata-change-v1'],['studio/publish.js','SHA-256'],['studio/studio.css','.submit-link']]){
+            const r=await fetch(root+path,{signal:AbortSignal.timeout(20000)});assert.ok(r.ok,path);assert.ok((await r.text()).includes(marker),path);
+          }
+          console.log('HOSTED STUDIO PASS: '+version.version+', '+tracks.length+' songs, media ranges and all three Studio pages');
+          JS
+      - name: Install browser
+        run: |
+          npm install --prefix /tmp/radio-browser --no-audit --no-fund playwright@1.56.1
+          /tmp/radio-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Confirm hosted mobile and desktop Studio
+        env:
+          PLAYWRIGHT_MODULE: /tmp/radio-browser/node_modules/playwright
+        run: |
+          node --input-type=module <<'JS'
+          import {createRequire} from 'node:module';
+          import assert from 'node:assert/strict';
+          const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE);
+          const root='https://caomei3323886539-dev.github.io/Ayer-StarRadio/';
+          const browser=await chromium.launch({headless:true});
+          try{
+            for(const viewport of [{width:390,height:844},{width:1366,height:768}]){
+              const context=await browser.newContext({viewport,serviceWorkers:'block'}),page=await context.newPage(),errors=[],external=[];
+              page.on('pageerror',e=>errors.push(e.message));
+              page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(root))external.push(r.url())});
+              await context.route(url=>/^https?:/.test(url.href)&&!url.href.startsWith(root),r=>r.abort());
+              await page.goto(root+'studio/index.html');
+              await page.waitForFunction(()=>document.querySelector('#catalogStatus')?.textContent.includes('12 首正式公开曲目'));
+              await page.getByRole('link',{name:'曲库与专辑管理'}).click();
+              await page.waitForFunction(()=>document.querySelectorAll('.manage-row').length===12);
+              await page.getByRole('link',{name:'提交与发布'}).click();
+              await page.waitForFunction(()=>document.querySelector('#siteVersion').textContent==='2.1.0-beta.3.1');
+              assert.equal(await page.locator('#uploadLink').getAttribute('aria-disabled'),'true');
+              assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+              await context.close();
+              console.log('HOSTED BROWSER PASS '+viewport.width+'x'+viewport.height);
+            }
+          }finally{await browser.close()}
+          JS
