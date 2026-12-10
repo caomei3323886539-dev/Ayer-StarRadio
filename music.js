@@ -71,14 +71,28 @@ function setActiveNav(){
   b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
 }
+const sidebarViewport=matchMedia('(max-width:900px)');
+function setSidebarOpen(next,focus=true){
+ const panel=$('radioSidebar'),toggle=$('mobileMenu'),mobile=sidebarViewport.matches;
+ const wasOpen=panel.classList.contains('open'),open=mobile&&next;
+ panel.classList.toggle('open',open);
+ panel.inert=mobile&&!open;
+ document.querySelector('.workspace').inert=open;
+ toggle.setAttribute('aria-expanded',String(open));
+ $('backdrop').hidden=!open;
+ if(focus&&open)$('closeMobileMenu').focus({preventScroll:true});
+ else if(focus&&wasOpen&&mobile)toggle.focus({preventScroll:true});
+ return wasOpen;
+}
 function goto(view){
  state.view=view;state.search='';$('searchInput').value='';
  setMobileSearchOpen(false);
  state.album=null;state.artist=null;state.selectedPlaylist=null;
  if(view==='discover')state.discoverFilter='all';
  if(view==='local')state.localPlaylistId=null;
- document.querySelector('.sidebar').classList.remove('open');$('backdrop').hidden=true;
+ const drawerWasOpen=setSidebarOpen(false,false);
  render();$('mainContent').scrollIntoView({block:'start',behavior:'instant'});
+ if(drawerWasOpen)$('mainContent').focus({preventScroll:true});
 }
 async function mediaUrl(id,kind){
  const media=state.public.find(t=>t.track_id===id)?.[kind];
@@ -1174,6 +1188,7 @@ function setDetailMode(mode){
  if(lyrics){state.lyricIndex=-1;updateLyric();}
 }
 function openPlayerDetail(){
+ setSidebarOpen(false,false);
  const d=$('lyricsDialog');if(detailIsOpen())return;
  clearTimeout(detailCloseTimer);detailLastFocus=document.activeElement;
  d.hidden=false;d.setAttribute('aria-hidden','false');
@@ -1271,7 +1286,7 @@ $('playlistDialog').close();$('playlistName').value='';
  $('shuffleBtn').onclick=()=>{state.shuffle=!state.shuffle;updatePlayer()};
  $('repeatBtn').onclick=()=>{state.repeat=!state.repeat;updatePlayer()};
  $('likeNow').onclick=()=>{if(state.current)toggleFavorite(state.current)};
- $('queueBtn').onclick=()=>{$('queueDrawer').hidden=!$('queueDrawer').hidden;renderQueue()};
+ $('queueBtn').onclick=()=>{setSidebarOpen(false,false);$('queueDrawer').hidden=!$('queueDrawer').hidden;renderQueue()};
  $('closeQueue').onclick=()=>{$('queueDrawer').hidden=true};
  $('lyricsBtn').onclick=openPlayerDetail;
  $('seekBar').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value)/100*audio.duration};
@@ -1325,8 +1340,14 @@ $('playlistDialog').close();$('playlistName').value='';
   if(!recoveryBusy&&recoveryAttempts>=3){stopPlaybackIntent();say('播放连接未恢复，可点播放键从原进度重试。')}
   else scheduleNetworkRecovery();
  });
- $('mobileMenu').onclick=()=>{document.querySelector('.sidebar').classList.toggle('open');$('backdrop').hidden=!document.querySelector('.sidebar').classList.contains('open')};
- $('backdrop').onclick=()=>{document.querySelector('.sidebar').classList.remove('open');$('backdrop').hidden=true};
+ setSidebarOpen(false,false);
+ $('mobileMenu').onclick=()=>setSidebarOpen($('mobileMenu').getAttribute('aria-expanded')!=='true');
+ $('closeMobileMenu').onclick=()=>setSidebarOpen(false);
+ $('backdrop').onclick=()=>setSidebarOpen(false);
+ sidebarViewport.addEventListener('change',()=>setSidebarOpen(false,false));
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('radioSidebar').classList.contains('open')){event.preventDefault();setSidebarOpen(false)}
+ });
  if('mediaSession' in navigator){
   const actions={play:requestPlayback,pause:pausePlayback,stop:pausePlayback,previoustrack:()=>advance(true),nexttrack:()=>advance(false),seekbackward:details=>seekBy(-(Number(details?.seekOffset)||10)),seekforward:details=>seekBy(Number(details?.seekOffset)||10),seekto:details=>{if(Number.isFinite(details.seekTime)&&Number.isFinite(audio.duration))audio.currentTime=Math.max(0,Math.min(audio.duration,details.seekTime))}};
   for(const [name,fn] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,fn)}catch(_e){}}
