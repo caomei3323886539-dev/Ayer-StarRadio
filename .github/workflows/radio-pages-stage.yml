@@ -1,0 +1,82 @@
+name: Radio Beta 3 Pages staging
+on:
+  push:
+    branches: [migration/radio-static-v2]
+    paths:
+      - '.github/workflows/radio-pages-stage.yml'
+      - 'scripts/build-radio-pages.mjs'
+      - 'scripts/test-static-pwa.mjs'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: read
+concurrency:
+  group: radio-beta3-staging
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/migration/radio-static-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inspect existing Pages configuration without changing it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{html_url,build_type,source,status}' > /tmp/radio-pages-config.json; then
+            cat /tmp/radio-pages-config.json
+            cat /tmp/radio-pages-config.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Pages configuration not readable; production settings remain untouched."
+          fi
+      - name: Verify and build allowlisted site
+        run: |
+          node --input-type=module --check < music.js
+          node --check sw.js
+          EXPECTED_TRACKS=12 EXPECTED_TOTAL_BYTES=154545621 node scripts/validate-static-catalog.mjs
+          node scripts/build-radio-pages.mjs
+      - name: Install pinned browser
+        run: |
+          npm install --prefix /tmp/radio-browser --no-audit --no-fund playwright@1.56.1
+          /tmp/radio-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify packaged site and PWA
+        env:
+          PLAYWRIGHT_MODULE: /tmp/radio-browser/node_modules/playwright
+        run: |
+          cd dist-radio-pages
+          node ../scripts/test-static-browser-v2.mjs
+          node ../scripts/test-static-pwa.mjs
+      - name: Upload verified Pages candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ayer-StarRadio-v2-beta3-pages
+          path: dist-radio-pages/
+          include-hidden-files: true
+          retention-days: 14
+      - name: Stage deployment branch without changing production
+        run: |
+          if [ -s /tmp/radio-pages-config.json ]; then
+            if jq -e '.source.branch == "pages/radio-static-v2"' /tmp/radio-pages-config.json >/dev/null; then
+              echo "Staging branch is already production source; no automatic push"; exit 1
+            fi
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/radio-pages-index"
+          rm -f "$GIT_INDEX_FILE"
+          git read-tree --empty
+          git -C "$GITHUB_WORKSPACE/dist-radio-pages" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$GITHUB_WORKSPACE/dist-radio-pages" add -A -f -- .
+          tree=$(git write-tree)
+          if git ls-remote --exit-code --heads origin pages/radio-static-v2 >/dev/null 2>&1; then
+            echo "Existing candidate branch; not overwriting automatically"; exit 1
+          fi
+          commit=$(printf 'Prepare verified Astral Radio Beta 3 static Pages candidate\n' | git commit-tree "$tree")
+          git push origin "$commit:refs/heads/pages/radio-static-v2"
+          echo "Verified candidate branch: pages/radio-static-v2 ($commit)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Production Pages source was not changed."
