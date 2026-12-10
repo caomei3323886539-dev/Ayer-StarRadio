@@ -1,4 +1,4 @@
-name: Radio Studio RC1 hosted verification
+name: Radio Studio hosted verification
 on:
   push:
     branches: [migration/radio-static-v2]
@@ -18,6 +18,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Read exact deployment snapshot
+        run: |
+          git fetch --depth=1 origin refs/heads/pages/radio-static-v2
+          git show FETCH_HEAD:version.json > /tmp/radio-expected-version.json
+          git show FETCH_HEAD:data/tracks.json > /tmp/radio-expected-catalog.json
       - name: Verify published branch and actual HTTPS resources
         env:
           GH_TOKEN: ${{ github.token }}
@@ -26,18 +31,20 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {setTimeout as delay} from 'node:timers/promises';
+          import {readFileSync} from 'node:fs';
+          const expected=JSON.parse(readFileSync('/tmp/radio-expected-version.json','utf8'));
+          const expectedCatalog=JSON.parse(readFileSync('/tmp/radio-expected-catalog.json','utf8'));
           const root='https://caomei3323886539-dev.github.io/Ayer-StarRadio/';
           let version;
           for(let attempt=0;attempt<20;attempt++){
             const r=await fetch(root+'version.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
-            if(r.ok){version=await r.json();if(version.version==='2.1.0-beta.3.1')break}
+            if(r.ok){version=await r.json();if(version.version===expected.version&&version.source_commit===expected.source_commit&&version.tracks===expected.tracks)break}
             await delay(5000);
           }
-          assert.equal(version?.version,'2.1.0-beta.3.1');
-          assert.equal(version.source_commit,'94f8552342a76e8dcc79c1778131ba1b481eeb8f');
+          assert.deepEqual(version,expected);
           const response=await fetch(root+'data/tracks.json',{signal:AbortSignal.timeout(20000)});
           assert.ok(response.ok);
-          const {tracks}=await response.json();assert.equal(tracks.length,12);
+          const catalog=await response.json();assert.deepEqual(catalog,expectedCatalog);const {tracks}=catalog;assert.equal(tracks.length,expected.tracks);
           for(const t of tracks){
             const a=await fetch(root+t.audio.path,{headers:{Range:'bytes=0-63'},signal:AbortSignal.timeout(20000)});
             assert.equal(a.status,206);assert.equal(a.headers.get('content-range'),'bytes 0-63/'+t.audio.bytes);
@@ -60,6 +67,8 @@ jobs:
           node --input-type=module <<'JS'
           import {createRequire} from 'node:module';
           import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const expected=JSON.parse(readFileSync('/tmp/radio-expected-version.json','utf8'));
           const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE);
           const root='https://caomei3323886539-dev.github.io/Ayer-StarRadio/';
           const browser=await chromium.launch({headless:true});
@@ -70,11 +79,11 @@ jobs:
               page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(root))external.push(r.url())});
               await context.route(url=>/^https?:/.test(url.href)&&!url.href.startsWith(root),r=>r.abort());
               await page.goto(root+'studio/index.html');
-              await page.waitForFunction(()=>document.querySelector('#catalogStatus')?.textContent.includes('12 首正式公开曲目'));
+              await page.waitForFunction(n=>document.querySelector('#catalogStatus')?.textContent.includes(n+' 首正式公开曲目'),expected.tracks);
               await page.getByRole('link',{name:'曲库与专辑管理'}).click();
-              await page.waitForFunction(()=>document.querySelectorAll('.manage-row').length===12);
+              await page.waitForFunction(n=>document.querySelectorAll('.manage-row').length===n,expected.tracks);
               await page.getByRole('link',{name:'提交与发布'}).click();
-              await page.waitForFunction(()=>document.querySelector('#siteVersion').textContent==='2.1.0-beta.3.1');
+              await page.waitForFunction(v=>document.querySelector('#siteVersion').textContent===v,expected.version);
               assert.equal(await page.locator('#uploadLink').getAttribute('aria-disabled'),'true');
               assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
               await context.close();
