@@ -1,0 +1,31 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {startStaticServer} from './range-static-server.mjs';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const server=await startStaticServer(),root=server.root;
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ const context=await browser.newContext({serviceWorkers:'allow',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(root+'music.html');
+ await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});
+ await page.locator('.mobile-nav button[data-view=discover]').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#viewRoot .track-row').length===12);
+ const result=await page.evaluate(async()=>({scope:(await navigator.serviceWorker.ready).scope,keys:await caches.keys(),catalog:!!await caches.match(new URL('./data/tracks.json',location.href).href)}));
+ assert.equal(result.scope,root);assert.ok(result.catalog);assert.ok(result.keys.some(k=>k.endsWith('v2-beta3')));
+ await page.locator('#viewRoot .track-row').first().locator('button[aria-label^="收藏"]').click();
+ await context.setOffline(true);await page.reload();
+ await page.locator('.mobile-nav button[data-view=discover]').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#viewRoot .track-row').length===12);
+ await page.locator('.mobile-nav button[data-view=favorites]').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#viewRoot .track-row').length===1);
+ await context.setOffline(false);
+ await page.locator('.mobile-nav button[data-view=discover]').click();
+ await page.locator('#viewRoot .track-row .tile-title').first().click();
+ await page.waitForFunction(()=>{const a=document.querySelector('#audio');return a.readyState>=2&&!a.paused&&a.currentTime>0.15},{},{timeout:30000});
+ assert.deepEqual(errors,[]);
+ console.log('PWA PASS: active worker, scoped cache, offline catalog reload, local favorite, online playback recovery');
+ await context.close();
+}finally{if(browser)await browser.close();await server.close()}
