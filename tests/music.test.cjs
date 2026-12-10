@@ -15,7 +15,8 @@ test('static platform shell and cache use the same versioned resources',()=>{
  const module=html.match(/<script type="module" src="([^"]+)"><\/script>/);
  assert.ok(module);assert.match(module[1],/^\.\/music\.js\?v=/);
  assert.ok(serviceWorker.includes("'"+module[1]+"'"));
- assert.match(html,/href="\.\/music\.css\?v=0999"/);
+ const stylesheet=html.match(/href="(\.\/music\.css\?v=[a-z0-9-]+)"/i);
+ assert.ok(stylesheet);assert.ok(serviceWorker.includes("'"+stylesheet[1]+"'"));
  assert.equal(manifest.start_url,'./music.html');assert.equal(manifest.scope,'./');
  assert.ok(serviceWorker.includes("'./data/tracks.json'"));
 });
@@ -63,7 +64,7 @@ test('full-screen vinyl spin is not overwritten by entry transition',()=>{assert
 
 test('v0.8.6.2 turntable tonearm and elevated disc',()=>{assert.match(html,/id="tonearm"/);assert.match(html,/class="turntable-stage"/);assert.match(script,/\$\('tonearm'\)\.classList\.toggle\('is-playing'/);assert.match(css,/\.tonearm\.is-playing \.tonearm-moving/);assert.match(css,/translateY\(clamp\(-145px/)});
 
-test('v0.8.6.3 extended stylus reaches vinyl grooves',()=>{assert.match(html,/viewBox="0 0 220 300"/);assert.match(html,/L58 267/);assert.match(css,/\.player-detail \.tonearm\{height:75%/)});
+test('Orbit tonearm has a stable pivot, moving stylus and playback binding',()=>{assert.match(html,/id="tonearm" viewBox="0 0 100 146"/);assert.match(html,/class="tonearm-moving"/);assert.match(html,/M80 19 59 92 26 126/);assert.match(css,/\.radio-orbit \.tonearm-moving\{transform-origin:80px 19px/);assert.match(script,/\$\('tonearm'\)\.classList\.toggle\('is-playing'/)});
 
 test('v0.9.0 public music discovery filters and sort',()=>{assert.match(script,/function sortPublicTracks/);assert.match(script,/discoverFilter:'all'/);assert.match(script,/音乐旅途的创作者/);assert.match(script,/state\.discoverFilter\.startsWith\('album:'\)/);assert.match(css,/\.music-filter-tabs/)});
 
@@ -262,7 +263,7 @@ test('v0.9.9.5 overlays the title onto the original art without a separate pale 
  assert.match(css,/\.ayer-original-art-ready \.ayer-hero-message\{[\s\S]*?background:transparent;color:#fff/);
  assert.match(css,/\.ayer-original-art-ready \.ayer-hero-message p\{display:none\}/);
  assert.match(css,/\.ayer-original-art-ready \.ayer-hero-buttons\{gap:7px;flex-wrap:nowrap\}/);
- assert.match(html,/music\.css\?v=0999/);
+ assert.match(html,/music\.css\?v=[a-z0-9-]+/i);
  assert.match(serviceWorker,/v2-beta3/);
 });
 
@@ -278,7 +279,7 @@ test('v0.9.9.6 official five-tab image-backed navigation routes and accessibilit
  assert.match(css,/--nav-height:calc\(82px \+ env\(safe-area-inset-bottom,0px\)\)/);
  assert.match(css,/\.mobile-nav\.ayer-celestial-nav button\.active/);
  assert.match(serviceWorker,/assets\/nav-frame\.svg/);
- assert.match(html,/music\.css\?v=0999/);
+ assert.match(html,/music\.css\?v=[a-z0-9-]+/i);
 });
 
 test('v0.9.9.7 removes rectangular tap feedback',()=>{assert.ok(css.includes('-webkit-tap-highlight-color:transparent'));assert.ok(css.includes('radial-gradient(ellipse at 50% 42%'));assert.ok(css.includes('button:active{transform:none;background:transparent!important}'))});
