@@ -1,7 +1,29 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-09T23:11:06.399Z",
+  "generated_at": "2026-12-10T04:22:48.794Z",
   "tracks": [
+    {
+      "track_id": "f4e4b75a-a788-4c41-b643-70c75f57b725",
+      "title": "Everblue",
+      "artist": "艾耶尔大陆",
+      "album": "游戏《星界档案》原生集OST Vol.1～星界启航～",
+      "lyrics": "",
+      "published": true,
+      "published_at": "2027-01-15T12:00:00.000Z",
+      "updated_at": "2027-01-15T12:00:00.000Z",
+      "audio": {
+        "path": "music/f4e4b75a-a788-4c41-b643-70c75f57b725.mp3",
+        "bytes": 3221114,
+        "sha256": "fccadf1ecde22bb7f032c05d883664f54685751f994b37ac4b891edf6ebd645e",
+        "mime": "audio/mpeg"
+      },
+      "cover": {
+        "path": "covers/f4e4b75a-a788-4c41-b643-70c75f57b725.png",
+        "bytes": 2605383,
+        "sha256": "f5a881f863b78f649936b45bdd61b00880074a40437e398ad363a9544ee1de5d",
+        "mime": "image/png"
+      }
+    },
     {
       "track_id": "3fa052aa-de5f-4c35-85c8-3f4118e1f2fe",
       "title": "砂の記憶、明日への旅路",
@@ -266,5 +288,8 @@
         "mime": "image/png"
       }
     }
-  ]
+  ],
+  "studio_release_ledger": {
+    "radio-release-f4e4b75a-a788-4c41-b643-70c75f57b725.zip": "5cbf94a1c06307ea7f7762a05e1dcda77af8828072784b83e37fdac4e7d7e55d"
+  }
 }
