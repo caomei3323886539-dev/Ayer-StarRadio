@@ -1,0 +1,116 @@
+name: Radio RC1 independent release
+on:
+  push:
+    branches: [migration/radio-static-v2]
+    paths:
+      - 'releases/pending/**'
+      - 'music/**'
+      - 'covers/**'
+      - 'scripts/prepare-radio-release.mjs'
+      - 'scripts/build-radio-release.mjs'
+      - 'scripts/test-radio-release-*.mjs'
+      - '.github/workflows/radio-independent-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: read
+concurrency:
+  group: radio-independent-release
+  cancel-in-progress: false
+jobs:
+  live-check:
+    if: github.ref == 'refs/heads/migration/radio-static-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm actual live Pages source and version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{html_url,build_type,source,status}'
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          const root='https://caomei3323886539-dev.github.io/Ayer-StarRadio/';
+          const v=await fetch(root+'version.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});
+          assert.ok(v.ok,'Live version HTTP '+v.status);
+          const version=await v.json(); console.log('LIVE VERSION:',JSON.stringify(version));
+          const r=await fetch(root+'data/tracks.json',{signal:AbortSignal.timeout(20000)});
+          assert.ok(r.ok,'Live catalog HTTP '+r.status);
+          const {tracks}=await r.json();
+          assert.equal(tracks.length,version.tracks);
+          for(const t of tracks){
+            const a=await fetch(root+t.audio.path,{headers:{Range:'bytes=0-63'},signal:AbortSignal.timeout(20000)});
+            assert.equal(a.status,206,'Live audio range '+t.title);
+            assert.equal(a.headers.get('content-range'),'bytes 0-63/'+t.audio.bytes);
+            assert.deepEqual(Buffer.from(await a.arrayBuffer()),(await readFile(t.audio.path)).subarray(0,64));
+            const c=await fetch(root+t.cover.path,{method:'HEAD',signal:AbortSignal.timeout(20000)});
+            assert.ok(c.ok,'Live cover '+t.title);
+          }
+          console.log('LIVE PAGES PASS: version, catalog, all audio ranges and cover URLs');
+          JS
+  candidate:
+    if: github.ref == 'refs/heads/migration/radio-static-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare approved public catalog and verify media
+        run: |
+          node scripts/prepare-radio-release.mjs
+          EXPECTED_TRACKS=$(node -p "require('./data/tracks.json').tracks.length") node scripts/validate-static-catalog.mjs
+          node scripts/build-radio-release.mjs
+      - name: Decode every media file
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python - <<'PY'
+          import json,subprocess
+          for t in json.load(open('data/tracks.json'))['tracks']:
+              for k in ('audio','cover'):
+                  subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-i',t[k]['path'],'-f','null','-'],check=True)
+          print('ALL MEDIA DECODE PASS')
+          PY
+      - name: Install browser environment
+        run: |
+          npm install --prefix /tmp/radio-browser --no-audit --no-fund playwright@1.56.1
+          /tmp/radio-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify release package
+        env:
+          PLAYWRIGHT_MODULE: /tmp/radio-browser/node_modules/playwright
+        run: |
+          cd dist-radio-pages
+          node ../scripts/test-radio-release-browser.mjs
+          node ../scripts/test-radio-release-pwa.mjs
+      - name: Save verified site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ayer-StarRadio-RC1-pages
+          path: dist-radio-pages/
+          include-hidden-files: true
+          retention-days: 14
+      - name: Stage isolated release candidate (no live publication)
+        run: |
+          git fetch origin refs/heads/pages/radio-static-v2
+          parent=$(git rev-parse FETCH_HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/radio-release-index"
+          rm -f "$GIT_INDEX_FILE"
+          git read-tree --empty
+          git -C "$GITHUB_WORKSPACE/dist-radio-pages" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$GITHUB_WORKSPACE/dist-radio-pages" add -A -f -- .
+          tree=$(git write-tree)
+          commit=$(printf 'Verified independent radio release candidate\n' | git commit-tree "$tree" -p "$parent")
+          branch="pages/radio-candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git push origin "$commit:refs/heads/$branch"
+          echo "Candidate: $branch ($commit)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Live Pages branch and settings were not modified."
