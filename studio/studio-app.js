@@ -607,4 +607,9 @@ async function boot(){
 }
 window.StarStudio = { showView, openInspector, precheck };
 boot().catch(err => { console.error(err); document.body.insertAdjacentHTML('afterbegin', '<p style="padding:20px">目录加载失败：' + esc(err.message) + '</p>'); });
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
+  });
+}
 })();
