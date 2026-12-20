@@ -1,10 +1,246 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e8f4ff"><title>星音电台 · Astral Radio Studio</title><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png"><link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png"><link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png"><link rel="stylesheet" href="./studio.css?v=210"></head>
-<body><header class="top"><a href="../music.html" class="back">‹ 返回音乐馆</a><div class="brand"><strong>星音电台</strong><small>ASTRAL RADIO STUDIO</small></div><span class="version">V2.1.0 正式版</span></header>
-<main><section class="hero"><div><small>AYER STAR MUSIC / PUBLISHER</small><h1>音乐发布工作台</h1><p>整理原创曲目、专辑封面与歌词，在本机试听并生成独立发布包。</p></div><span class="seal">✦</span></section>
-<div class="notice">本机编辑，不上传任何文件。仅将明确允许公开的内容提交到 GitHub；公开仓库不是私人草稿库。</div>
-<nav class="studio-tabs" aria-label="工作台功能"><a href="./index.html" aria-current="page">新曲目发布</a><a href="./library.html">曲库与专辑管理</a><a href="./publish.html">提交与发布</a></nav><div class="workspace"><form id="editor" autocomplete="off"><section class="panel"><h2>01 · 曲目信息</h2><div class="fields"><label>曲目名称<input id="title" maxlength="200" required placeholder="输入曲名"></label><label>创作者<input id="artist" maxlength="200" required value="艾耶尔大陆"></label><label>专辑 / EP<input id="album" maxlength="200" placeholder="选填"></label><label>公开发布时间<input id="publishedAt" type="datetime-local" required></label></div><p class="muted">曲目 UUID 在本机生成；发布时间仅用于目录排序，不代表定时发布。</p></section>
-<section class="panel"><h2>02 · 媒体资源</h2><div class="media-fields"><label class="upload">音频 · MP3 / WAV<input id="audioFile" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" required><span id="audioInfo">未选择音频</span></label><label class="upload">封面 · PNG / WebP / JPG<input id="coverFile" type="file" accept=".png,.webp,.jpg,.jpeg,image/png,image/webp,image/jpeg" required><span id="coverInfo">未选择封面</span></label></div><audio id="audioPreview" controls preload="metadata" aria-label="音频试听"></audio><p class="muted">单文件必须小于 100 MiB。浏览器预览及发布包校验不会压缩原始资源。</p></section>
-<section class="panel"><h2>03 · 歌词编辑</h2><label>导入歌词文件（UTF-8）<input type="file" id="lyricsFile" accept=".lrc,.txt,text/plain"></label><label>歌词 / LRC<textarea id="lyrics" rows="9" placeholder="[00:00.00] 在这里编辑歌词，也可留空"></textarea></label><div class="tools"><button type="button" id="insertTime" class="secondary">插入当前播放时间</button><span id="lyricInfo" class="muted">0 字节</span></div></section>
-<section class="panel"><h2>04 · 发布确认</h2><label class="check"><input id="approved" type="checkbox" required>我确认这些音乐、封面及歌词允许公开发布。</label><div class="tools"><button id="exportBtn" type="submit">生成 ZIP 发布包</button><button type="button" id="draftBtn" class="secondary">导出资料草稿</button><label class="fileAction">导入资料草稿<input id="draftImport" type="file" accept=".json,application/json"></label><button type="button" id="resetBtn" class="secondary">新建曲目</button></div><p id="status" role="status" aria-live="polite">请填写曲目资料并选择媒体文件。</p></section></form>
-<aside class="preview"><section class="panel preview-panel"><h2>曲目预览</h2><div class="art"><img id="coverPreview" alt="专辑封面预览" hidden><span id="placeholder">♫</span></div><h3 id="previewTitle">未命名曲目</h3><p id="previewArtist">艾耶尔大陆</p><p id="previewAlbum" class="muted">未设置专辑</p><dl><dt>曲目 UUID</dt><dd id="trackId"></dd><dt>音频时长</dt><dd id="duration">—</dd><dt>资源容量</dt><dd id="size">—</dd></dl></section><section class="panel"><h2>公开音乐馆</h2><p id="catalogStatus" class="muted">正在读取目录…</p><ul id="catalog" class="catalog"></ul></section><section class="panel"><h2>提交与发布</h2><p>生成 ZIP 后无需解压，通过提交与发布页面进入 GitHub 收件箱。</p><a href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/tree/migration/radio-static-v2" target="_blank" rel="noopener noreferrer">打开 GitHub 开发分支 ↗</a><p class="muted">不要求输入 GitHub 密钥，不会自动提交、上传或发布。资料草稿不含音频和封面，需要重新选择。</p></section></aside></div></main><footer>ASTRAL RADIO STUDIO · 本机工作台 / 无服务器运行</footer><script type="module" src="./studio.js?v=210"></script></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eaf2fc">
+<title>星音 Studio · 音乐发布与管理平台</title>
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" href="assets/icons/brand-mark.webp">
+<link rel="stylesheet" href="studio-app.css">
+<script>
+(function(){
+ var views={overview:1,catalog:1,release:1,submit:1};
+ function applyHashView(){
+  var name=(location.hash||'#overview').slice(1);
+  if(!views[name]) name='overview';
+  document.querySelectorAll('.view').forEach(function(view){view.hidden=view.dataset.view!==name;});
+  document.body.dataset.view=name;
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',applyHashView);
+ else applyHashView();
+ window.addEventListener('hashchange',applyHashView);
+})();
+</script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="sidebar-inner glass">
+      <div class="brand"><img src="assets/icons/brand-mark.webp" alt="星音 Studio 标志"><div><b>星音 Studio</b><small>ASTRAL RADIO STUDIO</small></div></div>
+      <nav class="nav" aria-label="工作区">
+        <span class="nav-label">工作区</span>
+        <button type="button" data-nav="overview"><img src="assets/icons/overview.webp" alt="" decoding="async"><span>概览</span></button>
+        <button type="button" data-nav="catalog"><img src="assets/icons/catalog.webp" alt="" decoding="async"><span>曲库与专辑</span></button>
+        <button type="button" data-nav="release"><img src="assets/icons/release.webp" alt="" decoding="async"><span>发布新曲目</span></button>
+        <button type="button" data-nav="submit"><img src="assets/icons/pipeline.webp" alt="" decoding="async"><span>提交与发布</span></button>
+      </nav>
+      <div class="side-foot">
+        <span class="nav-label" style="padding-left:10px">听众端</span>
+        <a class="side-link" href="../music.html"><img src="assets/icons/listener.webp" alt="" decoding="async"><span>听众音乐馆</span></a>
+        <a class="side-link" href="../index.html?legacy=1"><img src="assets/icons/draft.webp" alt="" decoding="async"><span>旧版离线工具</span></a>
+        <div class="pill-secure"><img src="assets/icons/shield.webp" alt="" decoding="async"><span>零密钥安全架构 · 本机编辑</span></div>
+        <span class="ver" id="studioVer">星音 Studio V1 · 目录加载中</span>
+      </div>
+    </div>
+  </aside>
+
+  <header class="mobile-top glass">
+    <img class="bm" src="assets/icons/brand-mark.webp" alt="">
+    <div class="tt"><b id="mobileTitle">概览</b><small>星音 Studio · 音乐发布与管理</small></div>
+    <button type="button" class="icon-btn" id="menuBtn" aria-label="更多链接">⋯</button>
+  </header>
+
+  <main class="main">
+    <!-- 概览 -->
+    <section class="view" data-view="overview">
+      <div class="hero glass">
+        <img class="badge-art" src="assets/icons/brand-mark.webp" alt="星音 Studio">
+        <div>
+          <div class="eyebrow">AYER STAR MUSIC · STUDIO</div>
+          <h1>欢迎回到星音 Studio</h1>
+          <p>在这里整理艾耶尔大陆的原创音乐、专辑封面与双语歌词，生成发布包并跟踪每一次发布。所有编辑都在本机完成，网页不保存任何密钥。</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn primary" type="button" data-goto="release">发布新曲目</button>
+          <button class="btn" type="button" data-goto="catalog">管理曲库</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi glass"><img src="assets/icons/catalog.webp" alt=""><div><small>已发布曲目</small><strong id="kpiTracks">—</strong></div></div>
+        <div class="kpi glass"><img src="assets/icons/albums.webp" alt=""><div><small>专辑</small><strong id="kpiAlbums">—</strong></div></div>
+        <div class="kpi glass"><img src="assets/icons/listener.webp" alt=""><div><small>创作者</small><strong id="kpiArtists">—</strong></div></div>
+        <div class="kpi glass"><img src="assets/icons/pipeline.webp" alt=""><div><small>总媒体容量</small><strong id="kpiSize">—</strong></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card glass"><h2><img src="assets/icons/shield.webp" alt="">数据健康与待办</h2><div class="insights" id="insights"></div></div>
+        <div class="card glass"><h2><img src="assets/icons/pipeline.webp" alt="">最近发布台账</h2><div id="ledgerRecent"></div><p class="hint">台账来自公开目录 studio_release_ledger，记录已应用的提交文件与 SHA-256。</p></div>
+      </div>
+      <div class="card glass" style="margin-bottom:18px">
+        <h2><img src="assets/icons/catalog.webp" alt="">按发布时间排序的曲目 <button class="btn small more" type="button" data-goto="catalog">查看全部</button></h2>
+        <div class="track-list" id="recentList"></div>
+      </div>
+      <div class="quick">
+        <button class="glass" type="button" data-goto="release"><img src="assets/icons/release.webp" alt=""><b>发布新曲目</b><small>四步向导 · 草稿自动保存</small></button>
+        <button class="glass" type="button" data-goto="catalog"><img src="assets/icons/lyrics.webp" alt=""><b>编辑歌词</b><small>LRC 与双语预览</small></button>
+        <button class="glass" type="button" data-goto="submit"><img src="assets/icons/pipeline.webp" alt=""><b>预检提交</b><small>SHA-256 与台账比对</small></button>
+        <a class="glass" href="../music.html"><img src="assets/icons/listener.webp" alt=""><b>听众音乐馆</b><small>查看公开播放效果</small></a>
+      </div>
+    </section>
+
+    <!-- 曲库 -->
+    <section class="view" data-view="catalog" hidden>
+      <div class="topbar"><div><h1>曲库与专辑</h1><div class="sub">检索、试听并编辑公开曲目资料；修改需导出变更包后提交审核。</div></div><span class="badge"><span class="dot"></span>公开目录 · 只读源</span></div>
+      <div class="toolbar">
+        <div class="seg" role="tablist" aria-label="视图切换"><button type="button" role="tab" data-mode="tracks">曲目列表</button><button type="button" role="tab" data-mode="albums">专辑视图</button></div>
+        <input class="field search" id="search" type="search" placeholder="搜索曲名、专辑、创作者或 UUID" aria-label="搜索">
+        <select class="field" id="albumFilter" aria-label="专辑筛选"></select>
+        <select class="field" id="artistFilter" aria-label="创作者筛选"></select>
+        <select class="field" id="sort" aria-label="排序"><option value="newest">最新发布</option><option value="oldest">最早发布</option><option value="title">曲名 A–Z</option><option value="size">资源容量</option></select>
+        <button class="chip" type="button" id="missingChip" aria-pressed="false">待补歌词</button>
+      </div>
+      <p class="count-line" id="catalogCount"></p>
+      <div class="panel glass" id="catalogBody"></div>
+    </section>
+
+    <!-- 发布 -->
+    <section class="view" data-view="release" hidden>
+      <div class="topbar"><div><h1>发布新曲目</h1><div class="sub">四步完成资料整理、媒体选择、歌词与打包。</div></div>
+        <div class="top-actions draft-state" id="draftState">尚未保存草稿</div></div>
+      <div class="steps" role="tablist" aria-label="发布步骤">
+        <button class="step" type="button" data-step="1"><span class="n">1</span><span>基础资料<small>曲名、创作者、专辑</small></span></button>
+        <button class="step" type="button" data-step="2"><span class="n">2</span><span>音频与封面媒体<small>MP3 / WAV · 图片</small></span></button>
+        <button class="step" type="button" data-step="3"><span class="n">3</span><span>LRC 歌词工作台<small>时间轴与双语</small></span></button>
+        <button class="step" type="button" data-step="4"><span class="n">4</span><span>公开授权与打包<small>生成 ZIP 发布包</small></span></button>
+      </div>
+      <div class="rel-grid">
+        <div class="card glass">
+          <div data-step-panel="1">
+            <h2><img src="assets/icons/draft.webp" alt="">步骤 1 · 基础资料</h2>
+            <div class="form-grid">
+              <div><label class="lbl" for="relTitle">曲目名称</label><input class="field" id="relTitle" maxlength="200" placeholder="输入曲名"></div>
+              <div><label class="lbl" for="relArtist">创作者</label><input class="field" id="relArtist" maxlength="200"></div>
+              <div><label class="lbl" for="relAlbum">专辑 / EP（选填）</label><input class="field" id="relAlbum" maxlength="200" list="relAlbumList"></div>
+              <div><label class="lbl" for="relDate">公开发布时间</label><input class="field" id="relDate" type="datetime-local"></div>
+            </div>
+            <p class="hint">曲目 UUID 在本机生成；发布时间仅用于目录排序，不代表定时发布。</p>
+          </div>
+          <div data-step-panel="2" hidden>
+            <h2><img src="assets/icons/albums.webp" alt="">步骤 2 · 音频与封面媒体</h2>
+            <div class="drop"><img class="thumb" src="assets/icons/release.webp" alt=""><div class="grow"><b>音频文件</b><small id="audioInfo"></small></div><label class="btn small file-btn">选择音频<input type="file" id="relAudio" accept=".mp3,.wav,audio/mpeg,audio/wav"></label><button class="btn small" type="button" id="audioClear" hidden>移除</button></div>
+            <audio id="relAudioPreview" controls preload="metadata" hidden style="width:100%;margin-top:10px"></audio>
+            <div class="drop" style="margin-top:12px"><img class="thumb" id="coverThumb" src="assets/icons/albums.webp" alt=""><div class="grow"><b>封面图片</b><small id="coverInfo"></small></div><label class="btn small file-btn">选择封面<input type="file" id="relCover" accept=".png,.webp,.jpg,.jpeg,image/png,image/webp,image/jpeg"></label><button class="btn small" type="button" id="coverClear" hidden>移除</button></div>
+            <p class="hint">媒体文件只在当前页面内使用，不会写入草稿；刷新页面后需重新选择。</p>
+          </div>
+          <div data-step-panel="3" hidden>
+            <h2><img src="assets/icons/lyrics.webp" alt="">步骤 3 · LRC 歌词工作台</h2>
+            <label class="lbl" for="relLyrics">歌词 / LRC（可选，[tr] 行表示中文翻译）</label>
+            <textarea class="field lrc-editor" id="relLyrics" spellcheck="false" placeholder="[00:00.00] 在此编辑歌词，也可留空"></textarea>
+            <div class="row-actions"><label class="btn small file-btn">导入 .lrc<input type="file" id="relLrcImport" accept=".lrc,.txt,text/plain"></label><button class="btn small" type="button" id="relStamp">插入音频播放时间</button></div>
+          </div>
+          <div data-step-panel="4" hidden>
+            <h2><img src="assets/icons/shield.webp" alt="">步骤 4 · 公开授权与打包</h2>
+            <ul class="check-list" id="relChecks"></ul>
+            <label class="check" style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:12px"><input type="checkbox" id="relApproved" style="width:20px;height:20px">我确认这些音乐、封面及歌词允许公开发布。</label>
+            <p class="hint">将生成 <b id="relSummary"></b>，包含 music/、covers/ 与 releases/pending/ 三个文件，格式与现有发布流水线一致。</p>
+            <div class="row-actions"><button class="btn primary" type="button" id="exportRelease">生成 ZIP 发布包</button><button class="btn" type="button" data-goto="submit">前往提交与发布 ›</button></div>
+          </div>
+          <div class="wizard-nav">
+            <button class="btn" type="button" id="prevStep">上一步</button>
+            <div class="row-actions" style="margin:0">
+              <button class="btn small" type="button" id="saveDraftBtn">保存草稿</button>
+              <button class="btn small" type="button" id="restoreDraftBtn">恢复草稿</button>
+              <button class="btn small" type="button" id="clearDraftBtn">清空草稿</button>
+              <button class="btn primary" type="button" id="nextStep">下一步</button>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn small" type="button" id="exportDraftBtn">导出草稿 JSON</button>
+            <label class="btn small file-btn">导入草稿 JSON<input type="file" id="importDraftInput" accept=".json,application/json"></label>
+          </div>
+          <p class="hint">草稿自动保存在本机浏览器（localStorage），不包含音频和封面文件。</p>
+        </div>
+        <aside class="preview-card glass" aria-label="实时预览">
+          <h2 style="margin:0 0 12px;font-size:16px">星音电台 / Android 端实时预览</h2>
+          <div class="phone">
+            <div class="cover-big" id="pvCoverBox"><img id="pvCover" alt="封面预览" hidden><img id="pvPlaceholder" src="assets/icons/albums-256.webp" alt="" style="width:45%;height:auto;opacity:.9"></div>
+            <h3 id="pvTitle">未命名曲目</h3>
+            <p id="pvArtist">艾耶尔大陆</p>
+            <div class="mini-wave" id="pvWave"></div>
+            <div class="ctrls"><span aria-hidden="true">◀◀</span><span class="big" aria-hidden="true"><span class="tri"></span></span><span aria-hidden="true">▶▶</span></div>
+          </div>
+          <div class="preview-meta" id="pvMeta"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 提交 -->
+    <section class="view" data-view="submit" hidden>
+      <div class="topbar"><div><h1>提交与发布</h1><div class="sub">在本机预检发布包，再通过已登录的 GitHub 账户提交到收件箱。</div></div><span class="badge gold" id="siteInfo"></span></div>
+      <div class="card glass" style="margin-bottom:14px">
+        <h2><img src="assets/icons/pipeline.webp" alt="">发布流水线</h2>
+        <div class="pipe">
+          <div class="pipe-step"><span class="num">STEP 01</span><img src="assets/icons/release.webp" alt=""><b>本机打包</b><small>在 Studio 生成 radio-release-UUID.zip 或资料变更 JSON。</small></div>
+          <div class="pipe-step"><span class="num">STEP 02</span><img src="assets/icons/draft.webp" alt=""><b>上传 releases/inbox/</b><small>用已登录的 GitHub 账户提交到 migration/radio-static-v2 分支收件箱。</small></div>
+          <div class="pipe-step"><span class="num">STEP 03</span><img src="assets/icons/shield.webp" alt=""><b>Actions 校验与候选构建</b><small>校验 ZIP、公开授权、UUID、过期变更，并完整解码媒体。</small></div>
+          <div class="pipe-step"><span class="num">STEP 04</span><img src="assets/icons/listener.webp" alt=""><b>快进发布到线上</b><small>审核候选后快进更新 pages/radio-static-v2，线上音乐馆与 Android 端同步。</small></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card glass">
+          <h2><img src="assets/icons/shield.webp" alt="">本机预检台</h2>
+          <div class="dropzone" id="dropzone">
+            <img src="assets/icons/release.webp" alt="">
+            <b>拖入发布包或资料变更包</b>
+            <p class="hint">支持 radio-release-&lt;UUID&gt;.zip 与 radio-metadata-&lt;UUID&gt;-&lt;版本&gt;.json</p>
+            <label class="btn primary small file-btn" style="margin-top:8px">选择文件<input type="file" id="preFile" accept=".zip,.json"></label>
+          </div>
+          <div class="pre-result" id="preResult"></div>
+          <p class="hint">预检只在本机进行，文件不会被上传。GitHub 网页上传单文件上限 25 MiB。</p>
+        </div>
+        <div class="card glass">
+          <h2><img src="assets/icons/pipeline.webp" alt="">GitHub 提交入口</h2>
+          <p class="hint" style="margin-top:0">网页不保存任何 GitHub 密钥。提交、审核与发布均由已登录的 GitHub 账户完成。</p>
+          <div class="links">
+            <a class="btn primary small" target="_blank" rel="noopener" href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/upload/migration/radio-static-v2/releases/inbox">上传到收件箱 ↗</a>
+            <a class="btn small" target="_blank" rel="noopener" href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/actions/workflows/radio-studio-submit.yml">查看提交验收 ↗</a>
+            <a class="btn small" target="_blank" rel="noopener" href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/pulls">查看发布审核 ↗</a>
+          </div>
+          <div class="pill-secure" style="margin-top:14px"><img src="assets/icons/shield.webp" alt=""><span>零密钥安全架构：仅提交已确认可公开的原创内容。</span></div>
+        </div>
+      </div>
+      <div class="card glass">
+        <h2><img src="assets/icons/draft.webp" alt="">发布台账</h2>
+        <div class="table-wrap" id="ledgerTable"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="dock glass" aria-label="移动端导航">
+  <button type="button" data-nav="overview"><img src="assets/icons/overview.webp" alt=""><span>概览</span></button>
+  <button type="button" data-nav="catalog"><img src="assets/icons/catalog.webp" alt=""><span>曲库</span></button>
+  <button type="button" data-nav="release"><img src="assets/icons/release.webp" alt=""><span>发布</span></button>
+  <button type="button" data-nav="submit"><img src="assets/icons/pipeline.webp" alt=""><span>提交</span></button>
+</nav>
+<div class="menu-sheet" id="menuSheet">
+  <div class="sheet glass">
+    <a class="side-link" href="../music.html"><img src="assets/icons/listener.webp" alt=""><span>听众音乐馆</span></a>
+    <a class="side-link" href="../index.html?legacy=1"><img src="assets/icons/draft.webp" alt=""><span>旧版离线工具</span></a>
+    <div class="pill-secure"><img src="assets/icons/shield.webp" alt=""><span>零密钥安全架构 · 本机编辑</span></div>
+    <button class="btn" type="button" data-close-menu>关闭</button>
+  </div>
+</div>
+
+<div class="insp-backdrop" id="inspBackdrop"></div>
+<aside class="inspector glass" id="inspector" aria-hidden="true" aria-label="曲目详情">
+  <div class="insp-head"><b>曲目详情</b><button type="button" class="icon-btn" id="inspClose" aria-label="关闭详情">✕</button></div>
+  <div class="insp-body" id="inspBody"></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="studio-app.js"></script>
+</body>
+</html>

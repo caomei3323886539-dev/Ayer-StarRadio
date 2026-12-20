@@ -5,7 +5,7 @@
   <!-- v0.9.9: unified entry. Legacy mode is opt-in and never erases IndexedDB. -->
   <script>
    if(new URLSearchParams(location.search).get('legacy')!=='1'){
-    location.replace(new URL('./music.html'+location.hash,location.href).href);
+    location.replace(new URL('./studio/'+location.hash,location.href).href);
    }
   </script>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
