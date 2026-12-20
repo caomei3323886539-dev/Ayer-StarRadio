@@ -42,7 +42,14 @@ jobs:
             await delay(5000);
           }
           assert.deepEqual(version,expected);
-          const response=await fetch(root+'data/tracks.json',{signal:AbortSignal.timeout(20000)});
+          let studioHtml='';
+          for(let attempt=0;attempt<20;attempt++){
+            const r=await fetch(root+'studio/index.html?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+            if(r.ok){studioHtml=await r.text();if(studioHtml.includes('星音 Studio')&&studioHtml.includes('studio-app.js'))break}
+            await delay(5000);
+          }
+          assert.ok(studioHtml.includes('星音 Studio'),'studio/index.html');
+          const response=await fetch(root+'data/tracks.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});
           assert.ok(response.ok);
           const catalog=await response.json();assert.deepEqual(catalog,expectedCatalog);const {tracks}=catalog;assert.equal(tracks.length,expected.tracks);
           for(const t of tracks){
@@ -52,7 +59,7 @@ jobs:
             const c=await fetch(root+t.cover.path,{method:'HEAD',signal:AbortSignal.timeout(20000)});assert.ok(c.ok);
           }
           for(const [path,marker] of [['music.html','./studio/index.html'],['index.html','./studio/'],['manifest.webmanifest','"start_url": "./studio/"'],['studio/index.html','星音 Studio'],['studio/index.html','../music.html'],['studio/index.html','../index.html?legacy=1'],['studio/library.html','./index.html#catalog'],['studio/publish.html','./index.html#submit'],['studio/studio-app.js','../data/tracks.json'],['studio/studio-app.js','../version.json'],['studio/studio-app.css','.sidebar'],['studio/assets/icons/brand-mark.webp',null],['favicon.ico',null],['icon-192.png',null],['icon-512.png',null],['icon-maskable-512.png',null]]){
-            const r=await fetch(root+path,{signal:AbortSignal.timeout(20000)});assert.ok(r.ok,path);if(marker)assert.ok((await r.text()).includes(marker),path);
+            const r=await fetch(root+path+'?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});assert.ok(r.ok,path);if(marker)assert.ok((await r.text()).includes(marker),path);
           }
           console.log('HOSTED STUDIO PASS: '+version.version+', '+tracks.length+' songs, media ranges and Apple-style Studio assets');
           JS

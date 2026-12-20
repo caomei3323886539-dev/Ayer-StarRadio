@@ -106,3 +106,4 @@ jobs:
           echo "Candidate: $branch ($commit)" >> "$GITHUB_STEP_SUMMARY"
           echo "Review: https://github.com/$GITHUB_REPOSITORY/compare/pages/radio-static-v2...$branch?expand=1" >> "$GITHUB_STEP_SUMMARY"
           echo "No production ref updated; review required."
+          echo "Studio candidate rebuilt against the current live Pages snapshot."
