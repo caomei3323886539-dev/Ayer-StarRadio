@@ -165,7 +165,7 @@ test('v0.9.9 preserves legacy IndexedDB and routes primary entry to Star Studio'
  assert.doesNotMatch(local,/deleteDatabase|\.clear\(/);
  assert.equal(manifest.start_url,'./studio/');
  assert.equal(manifest.short_name,'星音电台');
- assert.match(serviceWorker,/studio-v1/);
+ assert.match(serviceWorker,/studio-v2/);
  assert.ok(serviceWorker.includes("'./studio/index.html'"));
  assert.ok(serviceWorker.includes("'./icon-192.png'"));
 });
