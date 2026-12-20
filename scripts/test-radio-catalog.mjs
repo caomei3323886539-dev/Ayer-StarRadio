@@ -52,8 +52,9 @@ try{
  assert.equal(await page.locator('#exportChange').isDisabled(),true);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  await page.locator('#inspClose').click();
+ await page.waitForFunction(()=>!document.querySelector('#inspector')?.classList.contains('open'));
  await page.setViewportSize({width:390,height:844});
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
  console.log('CATALOG MANAGEMENT PASS: counts, albums, artist filter, UUID search, sort, inspector audio, metadata export, restore and responsive layout');
  await context.close();
 }finally{if(browser)await browser.close();await server.close()}
