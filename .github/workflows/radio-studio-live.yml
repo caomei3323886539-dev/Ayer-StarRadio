@@ -87,9 +87,9 @@ jobs:
               await context.route(url=>/^https?:/.test(url.href)&&!url.href.startsWith(root),r=>r.abort());
               await page.goto(root+'studio/index.html');
               await page.waitForFunction(n=>document.body.dataset.ready==='1'&&document.querySelector('#kpiTracks')?.textContent===String(n),expected.tracks);
-              await page.locator('[data-nav="catalog"]').first().click();
+              await page.locator('[data-nav="catalog"]:visible').click();
               await page.waitForFunction(n=>document.querySelectorAll('#catalogBody .track-row').length===n,expected.tracks);
-              await page.locator('[data-nav="submit"]').first().click();
+              await page.locator('[data-nav="submit"]:visible').click();
               await page.waitForFunction(n=>document.querySelector('#siteInfo')?.textContent.includes(n+' 首'),expected.tracks);
               assert.match(await page.locator('a[href*="releases/inbox"]').getAttribute('href'),/releases\/inbox$/);
               await page.goto(root+'studio/index.html#catalog');

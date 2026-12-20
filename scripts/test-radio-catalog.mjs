@@ -51,6 +51,7 @@ try{
  assert.equal(await page.locator('#edAlbum').inputValue(),target.album||'');
  assert.equal(await page.locator('#exportChange').isDisabled(),true);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ await page.locator('#inspClose').click();
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  console.log('CATALOG MANAGEMENT PASS: counts, albums, artist filter, UUID search, sort, inspector audio, metadata export, restore and responsive layout');
