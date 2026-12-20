@@ -43,9 +43,13 @@ jobs:
           set -euo pipefail
           python3 scripts/process-studio-inbox.py --work . --inbox releases/inbox
           node scripts/validate-static-catalog.mjs
-          for script in studio/studio.js studio/library.js studio/publish.js; do
-            node --input-type=module --check < "$script"
-          done
+          node --check studio/studio-app.js
+          test -f studio/index.html
+          test -f studio/studio-app.css
+          test -f studio/library.html
+          test -f studio/publish.html
+          test -f studio/assets/icons/brand-mark.webp
+          test -f studio/assets/icons/brand-mark-256.webp
           node scripts/build-radio-studio.mjs
       - name: Decode all candidate audio and artwork
         run: |

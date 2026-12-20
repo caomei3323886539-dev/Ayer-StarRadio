@@ -17,7 +17,7 @@ test('static platform shell and cache use the same versioned resources',()=>{
  assert.ok(serviceWorker.includes("'"+module[1]+"'"));
  const stylesheet=html.match(/href="(\.\/music\.css\?v=[a-z0-9-]+)"/i);
  assert.ok(stylesheet);assert.ok(serviceWorker.includes("'"+stylesheet[1]+"'"));
- assert.equal(manifest.start_url,'./music.html');assert.equal(manifest.scope,'./');
+ assert.equal(manifest.start_url,'./studio/');assert.equal(manifest.scope,'./');
  assert.ok(serviceWorker.includes("'./data/tracks.json'"));
 });
 
@@ -152,10 +152,10 @@ test('nickname editing stores only local profile and validates input',()=>{
  assert.match(script,/本机导入的音乐不会自动公开/);
 });
 
-test('v0.9.9 preserves legacy IndexedDB and routes primary entry to unified player',()=>{
+test('v0.9.9 preserves legacy IndexedDB and routes primary entry to Star Studio',()=>{
  const index=read('index.html'),local=read('local-library.js');
  assert.match(index,/get\('legacy'\)!=='1'/);
- assert.match(index,/location\.replace\(new URL\('\.\/music\.html'/);
+ assert.match(index,/location\.replace\(new URL\('\.\/studio\/'/);
  assert.match(index,/indexedDB\.open\(DB_NAME,2\)/);
  assert.match(local,/LEGACY_DB_NAME='ayer-star-radio'/);
  assert.match(local,/LEGACY_DB_VERSION=2/);
@@ -163,8 +163,11 @@ test('v0.9.9 preserves legacy IndexedDB and routes primary entry to unified play
  assert.match(local,/createObjectStore\(SONG_STORE,\{keyPath:'id'\}\)/);
  assert.match(local,/createObjectStore\(PLAYLIST_STORE,\{keyPath:'id'\}\)/);
  assert.doesNotMatch(local,/deleteDatabase|\.clear\(/);
- assert.equal(manifest.start_url,'./music.html');
+ assert.equal(manifest.start_url,'./studio/');
  assert.equal(manifest.short_name,'星音电台');
+ assert.match(serviceWorker,/studio-v1/);
+ assert.ok(serviceWorker.includes("'./studio/index.html'"));
+ assert.ok(serviceWorker.includes("'./icon-192.png'"));
 });
 test('v0.9.9 serves local library through both desktop and Android views',()=>{
  assert.match(html,/<button[^>]*data-view="local"/);

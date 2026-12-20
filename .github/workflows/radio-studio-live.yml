@@ -51,10 +51,10 @@ jobs:
             assert.equal((await a.arrayBuffer()).byteLength,64);
             const c=await fetch(root+t.cover.path,{method:'HEAD',signal:AbortSignal.timeout(20000)});assert.ok(c.ok);
           }
-          for(const [path,marker] of [['music.html','./studio/index.html'],['studio/index.html','音乐发布工作台'],['studio/library.html','曲库与专辑管理'],['studio/publish.html','提交与发布'],['studio/studio.js','crypto.randomUUID'],['studio/library.js','astral-radio-metadata-change-v1'],['studio/publish.js','SHA-256'],['studio/studio.css','.submit-link']]){
-            const r=await fetch(root+path,{signal:AbortSignal.timeout(20000)});assert.ok(r.ok,path);assert.ok((await r.text()).includes(marker),path);
+          for(const [path,marker] of [['music.html','./studio/index.html'],['index.html','./studio/'],['manifest.webmanifest','"start_url": "./studio/"'],['studio/index.html','星音 Studio'],['studio/index.html','../music.html'],['studio/index.html','../index.html?legacy=1'],['studio/library.html','./index.html#catalog'],['studio/publish.html','./index.html#submit'],['studio/studio-app.js','../data/tracks.json'],['studio/studio-app.js','../version.json'],['studio/studio-app.css','.sidebar'],['studio/assets/icons/brand-mark.webp',null],['favicon.ico',null],['icon-192.png',null],['icon-512.png',null],['icon-maskable-512.png',null]]){
+            const r=await fetch(root+path,{signal:AbortSignal.timeout(20000)});assert.ok(r.ok,path);if(marker)assert.ok((await r.text()).includes(marker),path);
           }
-          console.log('HOSTED STUDIO PASS: '+version.version+', '+tracks.length+' songs, media ranges and all three Studio pages');
+          console.log('HOSTED STUDIO PASS: '+version.version+', '+tracks.length+' songs, media ranges and Apple-style Studio assets');
           JS
       - name: Install browser
         run: |
@@ -79,12 +79,14 @@ jobs:
               page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(root))external.push(r.url())});
               await context.route(url=>/^https?:/.test(url.href)&&!url.href.startsWith(root),r=>r.abort());
               await page.goto(root+'studio/index.html');
-              await page.waitForFunction(n=>document.querySelector('#catalogStatus')?.textContent.includes(n+' 首正式公开曲目'),expected.tracks);
-              await page.getByRole('link',{name:'曲库与专辑管理'}).click();
-              await page.waitForFunction(n=>document.querySelectorAll('.manage-row').length===n,expected.tracks);
-              await page.getByRole('link',{name:'提交与发布'}).click();
-              await page.waitForFunction(v=>document.querySelector('#siteVersion').textContent===v,expected.version);
-              assert.equal(await page.locator('#uploadLink').getAttribute('aria-disabled'),'true');
+              await page.waitForFunction(n=>document.body.dataset.ready==='1'&&document.querySelector('#kpiTracks')?.textContent===String(n),expected.tracks);
+              await page.locator('[data-nav="catalog"]').first().click();
+              await page.waitForFunction(n=>document.querySelectorAll('#catalogBody .track-row').length===n,expected.tracks);
+              await page.locator('[data-nav="submit"]').first().click();
+              await page.waitForFunction(n=>document.querySelector('#siteInfo')?.textContent.includes(n+' 首'),expected.tracks);
+              assert.match(await page.locator('a[href*="releases/inbox"]').getAttribute('href'),/releases\/inbox$/);
+              await page.goto(root+'studio/index.html#catalog');
+              await page.waitForFunction(()=>document.body.dataset.view==='catalog');
               assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
               await context.close();
               console.log('HOSTED BROWSER PASS '+viewport.width+'x'+viewport.height);

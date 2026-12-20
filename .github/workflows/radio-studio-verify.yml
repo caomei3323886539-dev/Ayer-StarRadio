@@ -20,8 +20,8 @@ jobs:
           node-version: '22'
       - name: Verify and package Studio candidate
         run: |
-          node --input-type=module --check < studio/studio.js
-          node --input-type=module --check < studio/library.js
+          node --check studio/studio-app.js
+          node --check sw.js
           node --check scripts/apply-radio-metadata-change.mjs
           node scripts/validate-static-catalog.mjs
           node scripts/build-radio-studio.mjs

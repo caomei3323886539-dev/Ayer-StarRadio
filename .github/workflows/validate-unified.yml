@@ -53,8 +53,9 @@ jobs:
             const browser=await chromium.launch(hasChrome?{channel:'chrome',headless:true,args:['--no-sandbox']}:{headless:true,args:['--no-sandbox']});
             const primary=await browser.newPage();
             await primary.goto('http://127.0.0.1:8765/index.html',{waitUntil:'domcontentloaded'});
-            await primary.waitForURL('**/music.html',{timeout:15000});
-            assert.ok((await primary.locator('[data-view="local"]').count())>0,'Unified home must expose legacy local songs');
+            await primary.waitForURL('**/studio/**',{timeout:15000});
+            await primary.waitForFunction(()=>document.body?.dataset.ready==='1',null,{timeout:15000});
+            assert.ok((await primary.locator('[data-nav="catalog"]').count())>0,'Studio home must expose catalog navigation');
             await primary.close();
             for(const [width,height] of [[390,844],[1366,768]]){
               const page=await browser.newPage({viewport:{width,height}});
