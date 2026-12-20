@@ -8,6 +8,8 @@ on:
       - 'scripts/process-studio-inbox.py'
       - 'scripts/test-studio-inbox.py'
       - 'scripts/test-radio-publish.mjs'
+      - 'scripts/test-radio-catalog.mjs'
+      - 'scripts/test-radio-studio.mjs'
       - 'scripts/build-radio-studio.mjs'
       - '.github/workflows/radio-studio-submit.yml'
   workflow_dispatch:
