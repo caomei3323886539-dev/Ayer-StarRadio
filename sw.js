@@ -1,7 +1,7 @@
 /* Astral Radio Engine V2.0 Beta 3: scoped shell + catalog; audio streams bypass cache. */
 const BASE=new URL(self.registration.scope);
 const PREFIX='ayer-star-radio-static-'+encodeURIComponent(BASE.pathname)+'-';
-const CACHE=PREFIX+'v2-orbit-sections1-icon-v2';
+const CACHE=PREFIX+'v2-orbit-sections1-icon-v3';
 const SHELL=['./index.html','./music.html','./music.css?v=sections1','./music.js?v=sections1','./local-library.js?v=0994','./assets/orbit-home-hero.webp','./assets/orbit-home-latest.webp','./assets/orbit-home-valley.webp','./assets/orbit-home-profile.webp','./assets/ayer-home-sky.svg','./assets/ayer-harpist.svg','./assets/nav-frame.svg','./assets/nav-home.svg','./assets/nav-discover.svg','./assets/nav-playlists.svg','./assets/nav-favorites.svg','./assets/nav-profile.svg','./manifest.webmanifest','./favicon.ico','./favicon-32x32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./data/tracks.json','./version.json','./cloud.html','./public.html'];
 const absolute=p=>new URL(p,BASE).href;
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(absolute))).then(()=>self.skipWaiting())));
