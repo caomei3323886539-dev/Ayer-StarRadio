@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-10T04:22:48.794Z",
+  "generated_at": "2026-12-20T08:02:29.934Z",
   "tracks": [
     {
       "track_id": "f4e4b75a-a788-4c41-b643-70c75f57b725",
@@ -10,18 +10,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2027-01-15T12:00:00.000Z",
-      "updated_at": "2027-01-15T12:00:00.000Z",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/f4e4b75a-a788-4c41-b643-70c75f57b725.mp3",
-        "bytes": 3221114,
-        "sha256": "fccadf1ecde22bb7f032c05d883664f54685751f994b37ac4b891edf6ebd645e",
+        "bytes": 3192206,
+        "sha256": "1e20797bb2fcb5ce9f244a4fd493674a874460f63f65f2399ffbf6b6cc3a868d",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/f4e4b75a-a788-4c41-b643-70c75f57b725.png",
-        "bytes": 2605383,
-        "sha256": "f5a881f863b78f649936b45bdd61b00880074a40437e398ad363a9544ee1de5d",
-        "mime": "image/png"
+        "path": "covers/f4e4b75a-a788-4c41-b643-70c75f57b725.webp",
+        "bytes": 181372,
+        "sha256": "1e4f0996921f6da8c30c69425a6e15605f29bc91dd7fd6e48d7fe83eabcac12a",
+        "mime": "image/webp"
       }
     },
     {
@@ -32,18 +32,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-30T14:24:21.158+00:00",
-      "updated_at": "2026-11-30T14:24:30.343374+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/3fa052aa-de5f-4c35-85c8-3f4118e1f2fe.mp3",
-        "bytes": 5212668,
-        "sha256": "ea76760b939af33183331fb7456978229c271ac5e72479fb8ebb108c71e7519d",
+        "bytes": 4802484,
+        "sha256": "1e40fa4276640f0fd25b0aa77df424ffeffd04c1739c0b4da95270928b3a4c71",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/3fa052aa-de5f-4c35-85c8-3f4118e1f2fe.png",
-        "bytes": 2933609,
-        "sha256": "96bb1b4439f856b6b41e5dcef1e7b2162cc8324af0289c4a5b6cfb83253ff1ca",
-        "mime": "image/png"
+        "path": "covers/3fa052aa-de5f-4c35-85c8-3f4118e1f2fe.webp",
+        "bytes": 193148,
+        "sha256": "4d7f488f5475487640eda7c9b6ec9797ffdef670b5523ba91516f7e36f639bca",
+        "mime": "image/webp"
       }
     },
     {
@@ -54,18 +54,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-27T09:16:12.699+00:00",
-      "updated_at": "2026-11-27T09:16:18.230127+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/840f7d41-e60b-4075-892f-647000dab178.mp3",
-        "bytes": 9176474,
-        "sha256": "ae452257dbefb0ab48e5df6de3eadb6f92bf76732b9ec742419397e081e20e19",
+        "bytes": 8803667,
+        "sha256": "db52716c3b85c4d6aa936c52e32ffdab33f52c97da1e748ce5c0451ae026d4fc",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/840f7d41-e60b-4075-892f-647000dab178.png",
-        "bytes": 2816315,
-        "sha256": "710fd501d872985515acee516182151c2aa9a1b3f0207027ce5ee25cb7a7f246",
-        "mime": "image/png"
+        "path": "covers/840f7d41-e60b-4075-892f-647000dab178.webp",
+        "bytes": 168328,
+        "sha256": "d56d0b972fcd6ba9004f860a0383539e6a4c682c8a5a7c9174670f0b60538de1",
+        "mime": "image/webp"
       }
     },
     {
@@ -76,18 +76,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-24T15:11:59.858+00:00",
-      "updated_at": "2026-11-24T15:25:00.106256+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/a3bb195f-a427-451d-af7d-1d31742915e3.mp3",
-        "bytes": 9576541,
-        "sha256": "2f4bafc4a17df6d0258270199597c78ce3beda5769105a47e46cd4bc35165033",
+        "bytes": 9226951,
+        "sha256": "743f13cf65de519abf7f0b8342dc949e1711f821fee1b5ce90c317b4bff4a5d3",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/a3bb195f-a427-451d-af7d-1d31742915e3.png",
-        "bytes": 2712763,
-        "sha256": "81028b032f5893e953a60b120fbf6991b746935459b4ce6c1497870fae1c4659",
-        "mime": "image/png"
+        "path": "covers/a3bb195f-a427-451d-af7d-1d31742915e3.webp",
+        "bytes": 160530,
+        "sha256": "f3f5d5442b9c84646311e431d46e7ab63249a6e4c749ce632bfb5f7eae9e2fa6",
+        "mime": "image/webp"
       }
     },
     {
@@ -98,11 +98,11 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-24T15:11:52.713+00:00",
-      "updated_at": "2026-11-24T15:24:56.753881+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/cbd66bf1-9a54-484a-bfa2-9a5d1657d5a9.mp3",
-        "bytes": 8909145,
-        "sha256": "697b8fb945262a1c109b756ef4c92f724d4854ad53108a6be54ed87b06025187",
+        "bytes": 8444682,
+        "sha256": "99b642fa83971c2c196316e12bd0298c5f6d695865f3ed64d98a693d1531136b",
         "mime": "audio/mpeg"
       },
       "cover": {
@@ -120,18 +120,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-24T03:24:56.486+00:00",
-      "updated_at": "2026-11-24T03:25:06.589776+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/ebaa86b7-366d-4012-a87b-35b55306994f.mp3",
-        "bytes": 7289481,
-        "sha256": "fd92d92ada674584ac950a99db1d9c74631131ac21bec3c728d9a6b69fff5192",
+        "bytes": 6970563,
+        "sha256": "e641fd6ea88f792b4bd2fb441536499863671869f1917911ac2f73290d9f30df",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/ebaa86b7-366d-4012-a87b-35b55306994f.png",
-        "bytes": 2545241,
-        "sha256": "9c4191a966293c8f8453d2a236e2831e8a452e83c32c467a69aed1cda7f52e33",
-        "mime": "image/png"
+        "path": "covers/ebaa86b7-366d-4012-a87b-35b55306994f.webp",
+        "bytes": 143318,
+        "sha256": "1591c0f7341070fe296d922e3eeafe4412ee74bf0461e05324ae8cbdfaaf6961",
+        "mime": "image/webp"
       }
     },
     {
@@ -142,18 +142,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-24T03:24:51.166+00:00",
-      "updated_at": "2026-11-24T03:25:02.329485+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/ba9b2f21-da28-4674-a632-6d36e9a992c5.mp3",
-        "bytes": 7047692,
-        "sha256": "b050cad118beac8bc9ada483f8a84adf4949845e85531c1ac631e6b9665996ec",
+        "bytes": 6635191,
+        "sha256": "d5c6bd1f34b09402f8bc1d32ac945f84de88e03120fcb2f627455f61a850f495",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/ba9b2f21-da28-4674-a632-6d36e9a992c5.png",
-        "bytes": 2906453,
-        "sha256": "2bf0ff476b05c13e8ef6ce696fa673d7b53032af2693aa4b62f9d0c69245fb89",
-        "mime": "image/png"
+        "path": "covers/ba9b2f21-da28-4674-a632-6d36e9a992c5.webp",
+        "bytes": 187876,
+        "sha256": "04fb117a81cdfddf5ad554f6e2bc19ebabfa56cd580e1f2dbec47251dbedbd24",
+        "mime": "image/webp"
       }
     },
     {
@@ -164,18 +164,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-22T08:39:51.5+00:00",
-      "updated_at": "2026-11-22T08:39:54.484011+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/af150115-3a1d-411a-b755-5ca73d8d3936.mp3",
-        "bytes": 6393179,
-        "sha256": "266d3a88957d6ff0ced00ff12fc88ccdba778201fc8ea622ba626f13c556190e",
+        "bytes": 6062348,
+        "sha256": "ed51b948ae90475c9935cca9070cf9915c32a6db822c696731881bcf762cf733",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/af150115-3a1d-411a-b755-5ca73d8d3936.png",
-        "bytes": 2864533,
-        "sha256": "e262d18e9f833debb1fe70e7f91414c7d5855fbbef30aab8cf08e6ccc47e9b07",
-        "mime": "image/png"
+        "path": "covers/af150115-3a1d-411a-b755-5ca73d8d3936.webp",
+        "bytes": 135818,
+        "sha256": "e71f24cb0300ea622e824d5fea5dc476f1f4ae8dfad0514ad36cfeaac5823b07",
+        "mime": "image/webp"
       }
     },
     {
@@ -186,18 +186,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-21T06:13:06.764+00:00",
-      "updated_at": "2026-11-21T06:13:07.379048+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/fef978e0-ada0-4768-b269-df2220274c65.mp3",
-        "bytes": 8820785,
-        "sha256": "ffd30a4a0997d13c84b5deaf7c2925e0e31cb24e4e723e85c5120117d216b4a3",
+        "bytes": 8495310,
+        "sha256": "af392fce4c8a4f3ec49f918d41dfc36e6c434d18495403be2ffa1ee7d2b7b10a",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/fef978e0-ada0-4768-b269-df2220274c65.png",
-        "bytes": 2533395,
-        "sha256": "5352a38a43c1b6fcc9579e9def96dbc882cb3e4cdadb201c08970d3716441f56",
-        "mime": "image/png"
+        "path": "covers/fef978e0-ada0-4768-b269-df2220274c65.webp",
+        "bytes": 140976,
+        "sha256": "ccfe414837a7fff8af64792931525cd43669deb764e74bcc06607fe6d3c9830f",
+        "mime": "image/webp"
       }
     },
     {
@@ -208,18 +208,18 @@
       "lyrics": "[00:13.45]ラララ……\n[00:13.45][tr]啦啦啦……\n\n[00:17.45]ラララ……\n[00:17.45][tr]啦啦啦……\n\n\n[00:26.55]夕暮れに染まる\n[00:26.55][tr]染上夕阳的色彩\n\n[00:31.20]小さな帰り道\n[00:31.20][tr]那条小小的归途\n\n[00:37.40]風に揺れる花が\n[00:37.40][tr]随风摇曳的花儿\n\n[00:43.05]そっと手を振った\n[00:43.05][tr]轻轻地挥了挥手\n\n[00:49.35]何気ない言葉も\n[00:49.35][tr]那些不经意间说过的话语\n\n[00:52.30]笑い合った日々も\n[00:52.30][tr]还有曾经一起欢笑的日子\n\n[00:55.15]胸の奥で今も\n[00:55.15][tr]直到如今，依然在我的心底\n\n[00:58.10]優しく光ってる\n[00:58.10][tr]散发着温柔的光芒\n\n[01:03.50]遠く離れても\n[01:03.50][tr]即使我们相隔遥远\n\n[01:06.35]消えないぬくもり\n[01:06.35][tr]那份温暖也永远不会消失\n\n[01:09.30]あの日見つけた夢を\n[01:09.30][tr]那一天，我们共同找到的梦想\n\n[01:12.90]忘れないから\n[01:12.90][tr]我绝不会忘记\n\n[01:18.00]星明かりの下で\n[01:18.00][tr]在星光之下\n\n[01:21.25]交わした約束\n[01:21.25][tr]我们曾许下的约定\n\n[01:24.15]どんな夜が来ても\n[01:24.15][tr]无论怎样的黑夜降临\n\n[01:29.25]きっと思い出せる\n[01:29.25][tr]我都一定能够想起\n\n[01:35.35]涙がこぼれても\n[01:35.35][tr]即使泪水悄然滑落\n\n[01:41.00]空を見上げたら\n[01:41.00][tr]只要再次仰望天空\n\n[01:46.50]君と歩いた道が\n[01:46.50][tr]与你一同走过的道路\n\n[01:52.75]明日へ続いてる\n[01:52.75][tr]就会一直延伸向明天\n\n\n[02:02.45]季節が変わって\n[02:02.45][tr]季节渐渐更替\n\n[02:05.20]景色が色づいて\n[02:05.20][tr]风景染上新的色彩\n\n[02:08.05]知らない街の空に\n[02:08.05][tr]在陌生城市的天空中\n\n[02:11.00]懐かしい星を見た\n[02:11.00][tr]我看见了那颗令人怀念的星星\n\n[02:13.95]言えなかったありがとう\n[02:13.95][tr]那句不能说出口的「谢谢」\n\n[02:16.60]今なら伝えられる\n[02:16.60][tr]如今的我，终于能够传达\n\n[02:19.40]小さな勇気さえ\n[02:19.40][tr]就连这份微小的勇气\n\n[02:22.00]君がくれたんだ\n[02:22.00][tr]也是你曾经给予我的礼物\n\n[02:25.95]迷いながらでも\n[02:25.95][tr]即使心中仍有迷茫\n\n[02:28.55]歩いてゆけるよ\n[02:28.55][tr]我也能够继续向前\n\n[02:31.45]心に灯る光が\n[02:31.45][tr]因为那盏点亮在心中的光\n\n[02:36.10]道を照らすから\n[02:36.10][tr]会照亮我前行的方向\n\n[02:41.70]星明かりの下で\n[02:41.70][tr]在星光之下\n\n[02:45.15]描いた未来は\n[02:45.15][tr]我们描绘的未来\n\n[02:48.05]遠回りをしても\n[02:48.05][tr]即使是迂回曲折的弯路\n\n[02:51.55]きっと繋がってる\n[02:51.55][tr]也一定会在某处相连\n\n[02:58.50]寂しさを抱きしめ\n[02:58.50][tr]怀抱着心中的寂寞\n\n[03:02.90]新しい朝へ\n[03:02.90][tr]迎向崭新的清晨\n\n[03:05.40]君が教えてくれた\n[03:05.40][tr]带着你曾教会我的温柔\n\n[03:10.75]優しさを連れて\n[03:10.75][tr]继续踏上前方的旅程\n\n[03:17.00]もしもいつか\n[03:17.00][tr]即使有一天\n\n[03:19.25]立ち止まる日が来ても\n[03:19.25][tr]我再次迷失方向，停下脚步\n\n[03:22.80]目を閉じれば\n[03:22.80][tr]只要闭上双眼\n\n[03:24.70]あの日の声が聞こえる\n[03:24.70][tr]就能听见那一天你的声音\n\n[03:28.60]「大丈夫だよ」って\n[03:28.60][tr]你曾微笑着对我说\n\n[03:31.50]笑ってくれたね\n[03:31.50][tr]「没关系的，一切都会好起来」\n\n[03:34.45]そのぬくもりが\n[03:34.45][tr]而那份温暖\n\n[03:37.30]今もここにある\n[03:37.30][tr]直到如今，依然常在这里\n\n[03:42.70]星明かりの下で\n[03:42.70][tr]在星光之下\n\n[03:46.20]交わした約束\n[03:46.20][tr]我们曾许下的约定\n\n[03:48.95]どんな未来だって\n[03:48.95][tr]无论未来会变成什么模样\n\n[03:54.20]もう怖くはないよ\n[03:54.20][tr]我都已经不再害怕\n\n[03:59.80]涙のその先に\n[03:59.80][tr]因为泪水的尽头\n\n[04:05.95]新しい空がある\n[04:05.95][tr]一定有崭新的天空\n\n[04:11.25]君と出会えた奇跡を\n[04:11.25][tr]与你相遇的那份奇迹\n\n[04:17.35]胸に抱きしめて\n[04:17.35][tr]我会永远珍藏在心中\n\n[04:23.30]星明かりの下で\n[04:23.30][tr]在星光之下\n\n[04:26.65]もう一度笑おう\n[04:26.65][tr]让我们再一次微笑\n\n[04:29.50]離れていてもきっと\n[04:29.50][tr]即使相隔遥远\n\n[04:35.15]同じ星を見てる\n[04:35.15][tr]我们也一定仰望着同一片星空\n\n[04:42.10]ラララ……\n[04:42.10][tr]啦啦啦……\n\n[04:44.75]ラララ……\n[04:44.75][tr]啦啦啦……\n\n[04:47.80]またいつか\n[04:47.80][tr]总有一天\n\n[04:51.05]この空の下で\n[04:51.05][tr]在这片天空之下\n\n[04:55.00]♪",
       "published": true,
       "published_at": "2026-11-20T12:37:48.275+00:00",
-      "updated_at": "2026-11-21T00:35:12.514291+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/1075ad6c-ceee-4682-88f9-a7fedf368ea8.mp3",
-        "bytes": 7436865,
-        "sha256": "442630817f7a123593ff383d503718efa2e7075775b30c77fb4e5e676979c805",
+        "bytes": 7102908,
+        "sha256": "9cc715dcef089cf93c4bad97e1fdf894b5d638e637070be29349208e79243149",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/1075ad6c-ceee-4682-88f9-a7fedf368ea8.png",
-        "bytes": 2564157,
-        "sha256": "746995e07da98ba3d8c08aa3491b70c29ea416cc6b1689d0fbd32382640174b6",
-        "mime": "image/png"
+        "path": "covers/1075ad6c-ceee-4682-88f9-a7fedf368ea8.webp",
+        "bytes": 146768,
+        "sha256": "ff61086c1b6d07b271ed79f2be0a99782bea1affdbed102e693d480c053f9c83",
+        "mime": "image/webp"
       }
     },
     {
@@ -230,18 +230,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-20T12:37:46.455+00:00",
-      "updated_at": "2026-11-20T23:46:56.593496+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/ac8b559c-2a60-41b3-a63f-ae16c86afd96.mp3",
-        "bytes": 7596973,
-        "sha256": "765d50717fde7597e2085bfce5ac6ee46e4263167b82c6ee42f49b00dff6ae85",
+        "bytes": 7220452,
+        "sha256": "6900a822331a246f6e169fa6f73a4d461d0618b430fa608f5e88fd1cacca087a",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/ac8b559c-2a60-41b3-a63f-ae16c86afd96.png",
-        "bytes": 2729671,
-        "sha256": "51126e5deb702ada697388db5970d872de54be44c18a1a14f991509143af6cf3",
-        "mime": "image/png"
+        "path": "covers/ac8b559c-2a60-41b3-a63f-ae16c86afd96.webp",
+        "bytes": 171902,
+        "sha256": "6b5966ade6b24b0ae8ab0fbf7a5be10ddd33e376abfd52b2c56a5596dcee58f2",
+        "mime": "image/webp"
       }
     },
     {
@@ -252,18 +252,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-20T12:37:44.704+00:00",
-      "updated_at": "2026-11-21T06:31:02.975975+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
         "path": "music/651037f1-0cda-4e8b-a8fb-0eebfda7e6f0.mp3",
-        "bytes": 9021053,
-        "sha256": "ff63ab8521b3ed455f4310db0c8a60646282f899320c15d585160e4c5f8cf681",
+        "bytes": 8595700,
+        "sha256": "50e55ac672f00e9721e0e9b0bccd932f36545ebaf511622edd074127ab4ec91c",
         "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/651037f1-0cda-4e8b-a8fb-0eebfda7e6f0.png",
-        "bytes": 2920452,
-        "sha256": "12128b93aa7cfdc87a6074fdf9e01f7caca32cb3c0bde11f69e62c3ed964a9ae",
-        "mime": "image/png"
+        "path": "covers/651037f1-0cda-4e8b-a8fb-0eebfda7e6f0.webp",
+        "bytes": 151824,
+        "sha256": "670ebf77f07e9d75a6b178734dec5107e94a9b5f9eba28f3c69b3b811fbeac24",
+        "mime": "image/webp"
       }
     },
     {
@@ -274,18 +274,18 @@
       "lyrics": "",
       "published": true,
       "published_at": "2026-11-20T12:37:41.582+00:00",
-      "updated_at": "2026-11-20T23:47:02.866268+00:00",
+      "updated_at": "2026-12-20T08:02:29.934Z",
       "audio": {
-        "path": "music/3d98c8d2-988f-43c3-afb2-98e85ff8257b.wav",
-        "bytes": 37261818,
-        "sha256": "0423733d5ce531290f32ff0c4b0a8cbfce5d0a46f146f6cf9694d7dd76dff7c9",
-        "mime": "audio/wav"
+        "path": "music/3d98c8d2-988f-43c3-afb2-98e85ff8257b.mp3",
+        "bytes": 6210093,
+        "sha256": "5fc5600a11eb85eadee21f70c4d10fb483cdefda0e45f106232ad6a9545afe87",
+        "mime": "audio/mpeg"
       },
       "cover": {
-        "path": "covers/3d98c8d2-988f-43c3-afb2-98e85ff8257b.png",
-        "bytes": 2690850,
-        "sha256": "78a6e00235acdacae7ee281f905f64e2cf50fad2f528320960c50e8fc8c6daac",
-        "mime": "image/png"
+        "path": "covers/3d98c8d2-988f-43c3-afb2-98e85ff8257b.webp",
+        "bytes": 154610,
+        "sha256": "89fd21c5d89c49c97a74c21531aeb3e76c25575453ecc59527d0af50466401ed",
+        "mime": "image/webp"
       }
     }
   ],
