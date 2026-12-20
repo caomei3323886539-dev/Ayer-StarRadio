@@ -1,0 +1,63 @@
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=process.env.RADIO_TEST_URL||'http://127.0.0.1:8765/';
+const {tracks}=JSON.parse(await readFile('data/tracks.json','utf8'));
+const browser=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+try {
+ const context=await browser.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'});
+ const page=await context.newPage();
+ const errors=[],external=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(root))external.push(new URL(r.url()).hostname)});
+ await context.route('**/*',r=>r.request().url().startsWith(root)||!/^https?:/.test(r.request().url())?r.continue():r.abort());
+ await page.goto(root+'music.html');
+ await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='GitHub 音乐馆');
+ await page.locator('button[data-view=discover]:visible').first().click();
+ await page.waitForFunction(n=>document.querySelectorAll('#viewRoot .track-row').length===n,tracks.length);
+ for (const t of tracks){
+  await page.locator('#viewRoot .track-row .tile-title').filter({hasText:t.title}).first().click();
+  await page.waitForFunction(title=>document.querySelector('#nowTitle')?.textContent===title&&document.querySelector('#audio')?.readyState>=2&&!document.querySelector('#audio').paused,t.title,{timeout:20000});
+  const result=await page.locator('#audio').evaluate(async a=>{
+   const d=a.duration;if(!Number.isFinite(d)||d<=0)throw Error('Invalid duration');
+   a.currentTime=Math.min(5,d/2);
+   await new Promise((resolve,reject)=>{if(!a.seeking)return resolve();const timer=setTimeout(()=>reject(Error('Seek timeout')),7000);a.addEventListener('seeked',()=>{clearTimeout(timer);resolve()},{once:true})});
+   return {src:a.currentSrc,duration:d,time:a.currentTime};
+  });
+  assert.ok(result.src.endsWith(t.audio.path));assert.ok(result.time>0);
+  await page.locator('#audio').evaluate(a=>a.pause());
+  console.log('PLAY/SEEK PASS '+t.title+' '+result.duration.toFixed(1)+'s');
+ }
+ await page.locator('#viewRoot .track-row').first().locator('button[aria-label^="收藏"]').click();
+ await page.locator('button[data-view=favorites]:visible').first().click();
+ await page.waitForFunction(()=>document.querySelectorAll('#viewRoot .track-row').length===1);
+ await page.locator('button[data-view=playlists]:visible').first().click();
+ await page.getByRole('button',{name:'＋ 新建歌单',exact:true}).click();
+ await page.locator('#playlistName').fill('Beta2 test');
+ await page.locator('#playlistForm button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#viewRoot')?.textContent.includes('Beta2 test'));
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='GitHub 音乐馆');
+ await page.locator('button[data-view=favorites]:visible').first().click();
+ await page.waitForFunction(()=>document.querySelectorAll('#viewRoot .track-row').length===1);
+ await page.locator('button[data-view=playlists]:visible').first().click();
+ await page.waitForFunction(()=>document.querySelector('#viewRoot')?.textContent.includes('Beta2 test'));
+ const personal=await page.evaluate(()=>JSON.parse(localStorage.getItem('ayer-radio-static-personal-v1')));
+ assert.equal(personal.favorites.length,1);assert.equal(personal.playlists.length,1);assert.ok(personal.history.length>=1);
+ await page.goto(root+'cloud.html');await page.waitForURL('**/music.html');
+ await page.goto(root+'public.html');await page.waitForURL('**/music.html');
+ await page.goto(root+'index.html?legacy=1');await page.waitForTimeout(1500);
+ assert.equal(new URL(page.url()).searchParams.get('legacy'),'1');
+ assert.equal(errors.length,0,errors.join('\n'));assert.deepEqual(external,[]);
+ await context.close();
+ const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ const mp=await mobile.newPage();const mobileErrors=[];mp.on('pageerror',e=>mobileErrors.push(e.message));
+ await mobile.route('**/*',r=>r.request().url().startsWith(root)||!/^https?:/.test(r.request().url())?r.continue():r.abort());
+ await mp.goto(root+'music.html');await mp.waitForFunction(()=>document.querySelector('#connection')?.textContent==='GitHub 音乐馆');
+ await mp.locator('button[data-view=discover]:visible').first().click();await mp.waitForFunction(n=>document.querySelectorAll('#viewRoot .track-row').length===n,tracks.length);
+ await mp.locator('#viewRoot .track-row .tile-title').first().click();await mp.waitForFunction(()=>document.querySelector('#audio')?.readyState>=2&&!document.querySelector('#audio').paused);
+ assert.equal(mobileErrors.length,0,mobileErrors.join('\n'));await mobile.close();
+ console.log('PASS: desktop playback, seek, persistence, old redirects, legacy and mobile smoke; external network blocked');
+} finally {await browser.close()}

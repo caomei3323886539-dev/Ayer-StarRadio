@@ -1,0 +1,34 @@
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {startStaticServer} from './range-static-server.mjs';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const catalog=JSON.parse(await readFile('data/tracks.json','utf8'));
+const server=await startStaticServer(),root=server.root;let browser;
+try{
+ browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ const page=await context.newPage(),errors=[],external=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(root))external.push(r.url())});
+ await context.route(url=>/^https?:/.test(url.href)&&!url.href.startsWith(root),r=>r.abort());
+ await page.goto(root+'studio/index.html#submit');
+ await page.waitForFunction(()=>document.body.dataset.ready==='1'&&document.body.dataset.view==='submit');
+ assert.match(await page.locator('#siteInfo').textContent(),new RegExp(catalog.tracks.length+' 首'));
+ await page.locator('#preFile').setInputFiles({name:'private-draft.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+ await page.waitForFunction(()=>document.querySelector('#preResult')?.textContent.includes('文件名不符合'));
+ const zip=await readFile('studio-test-results/release.zip');
+ const ident=JSON.parse(await readFile('studio-test-results/draft.json','utf8')).id;
+ await page.locator('#preFile').setInputFiles({name:'radio-release-'+ident+'.zip',mimeType:'application/zip',buffer:zip});
+ const sha=createHash('sha256').update(zip).digest('hex');
+ await page.waitForFunction(hash=>document.querySelector('#preResult')?.textContent.includes(hash),sha);
+ assert.match(await page.locator('#preResult').textContent(),/文件名符合新曲目发布包规范/);
+ const patch=await readFile('studio-test-results/metadata.json');
+ const trackId=JSON.parse(patch).track_id;
+ await page.locator('#preFile').setInputFiles({name:'radio-metadata-'+trackId+'-123456789abc.json',mimeType:'application/json',buffer:patch});
+ await page.waitForFunction(()=>document.querySelector('#preResult')?.textContent.includes('文件名符合资料变更包规范'));
+ assert.match(await page.locator('a[href*="releases/inbox"]').getAttribute('href'),/github\.com\/caomei3323886539-dev\/Ayer-StarRadio\/upload\/migration\/radio-static-v2\/releases\/inbox$/);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ console.log('PUBLISH CENTER PASS: hash navigation, package checks, SHA-256, upload destination, mobile layout, zero external requests');
+ await context.close();
+}finally{if(browser)await browser.close();await server.close()}
