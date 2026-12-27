@@ -188,8 +188,8 @@
         <div class="pipe">
           <div class="pipe-step"><span class="num">STEP 01</span><img src="assets/icons/release.webp" alt=""><b>本机打包</b><small>在 Studio 生成 radio-release-UUID.zip 或资料变更 JSON。</small></div>
           <div class="pipe-step"><span class="num">STEP 02</span><img src="assets/icons/draft.webp" alt=""><b>上传 releases/inbox/</b><small>用已登录的 GitHub 账户提交到 migration/radio-static-v2 分支收件箱。</small></div>
-          <div class="pipe-step"><span class="num">STEP 03</span><img src="assets/icons/shield.webp" alt=""><b>Actions 校验与候选构建</b><small>校验 ZIP、公开授权、UUID、过期变更，并完整解码媒体。</small></div>
-          <div class="pipe-step"><span class="num">STEP 04</span><img src="assets/icons/listener.webp" alt=""><b>快进发布到线上</b><small>审核候选后快进更新 pages/radio-static-v2，线上音乐馆与 Android 端同步。</small></div>
+          <div class="pipe-step"><span class="num">STEP 03</span><img src="assets/icons/shield.webp" alt=""><b>Actions 校验与构建</b><small>校验 ZIP、公开授权、UUID、过期变更，并完整解码媒体。</small></div>
+          <div class="pipe-step"><span class="num">STEP 04</span><img src="assets/icons/listener.webp" alt=""><b>自动发布到线上</b><small>验收通过后自动快进更新 pages/radio-static-v2，并清理 jsDelivr 曲库缓存。</small></div>
         </div>
       </div>
       <div class="grid-2">
@@ -206,11 +206,11 @@
         </div>
         <div class="card glass">
           <h2><img src="assets/icons/pipeline.webp" alt="">GitHub 提交入口</h2>
-          <p class="hint" style="margin-top:0">网页不保存任何 GitHub 密钥。提交、审核与发布均由已登录的 GitHub 账户完成。</p>
+          <p class="hint" style="margin-top:0">网页不保存任何 GitHub 密钥。提交由已登录的 GitHub 账户完成；验收通过后由 Actions 自动发布。</p>
           <div class="links">
             <a class="btn primary small" target="_blank" rel="noopener" href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/upload/migration/radio-static-v2/releases/inbox">上传到收件箱 ↗</a>
             <a class="btn small" target="_blank" rel="noopener" href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/actions/workflows/radio-studio-submit.yml">查看提交验收 ↗</a>
-            <a class="btn small" target="_blank" rel="noopener" href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/pulls">查看发布审核 ↗</a>
+            <a class="btn small" target="_blank" rel="noopener" href="https://caomei3323886539-dev.github.io/Ayer-StarRadio/studio/">查看线上 Studio ↗</a>
           </div>
           <div class="pill-secure" style="margin-top:14px"><img src="assets/icons/shield.webp" alt=""><span>零密钥安全架构：仅提交已确认可公开的原创内容。</span></div>
         </div>

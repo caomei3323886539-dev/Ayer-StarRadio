@@ -15,6 +15,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: read
 concurrency:
   group: radio-studio-submit
   cancel-in-progress: false
@@ -22,7 +23,7 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/migration/radio-static-v2'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,7 +90,8 @@ jobs:
           path: dist-radio-pages/
           include-hidden-files: true
           retention-days: 14
-      - name: Stage review candidate against exact live snapshot
+      - name: Publish verified site to live Pages branch
+        id: publish
         run: |
           set -euo pipefail
           parent=$(cat "$RUNNER_TEMP/radio-live-base")
@@ -102,10 +104,28 @@ jobs:
           git read-tree --empty
           git -C "$GITHUB_WORKSPACE/dist-radio-pages" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$GITHUB_WORKSPACE/dist-radio-pages" add -A -f -- .
           tree=$(git write-tree)
-          commit=$(printf 'Verified Studio V2.1.0 submission candidate\n' | git commit-tree "$tree" -p "$parent")
+          live_tree=$(git rev-parse "$parent^{tree}")
+          if [ "$tree" = "$live_tree" ]; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "Verified site matches the live Pages tree; production was not updated." >> "$GITHUB_STEP_SUMMARY"
+            echo "Verified Studio site already matches pages/radio-static-v2."
+            exit 0
+          fi
+          commit=$(printf 'Publish verified Studio V2.1.0 site\n' | git commit-tree "$tree" -p "$parent")
           branch="pages/studio-submit-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git push origin "$commit:refs/heads/$branch"
-          echo "Candidate: $branch ($commit)" >> "$GITHUB_STEP_SUMMARY"
-          echo "Review: https://github.com/$GITHUB_REPOSITORY/compare/pages/radio-static-v2...$branch?expand=1" >> "$GITHUB_STEP_SUMMARY"
-          echo "No production ref updated; review required."
-          echo "Studio candidate rebuilt against the current live Pages snapshot."
+          current=$(git ls-remote origin refs/heads/pages/radio-static-v2 | cut -f1)
+          test "$parent" = "$current" || { echo "Live branch changed after verification; production was not updated"; exit 1; }
+          git push origin "$commit:refs/heads/pages/radio-static-v2"
+          published=$(git ls-remote origin refs/heads/pages/radio-static-v2 | cut -f1)
+          test "$published" = "$commit"
+          echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Live Pages: pages/radio-static-v2 ($commit)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollback point: $parent" >> "$GITHUB_STEP_SUMMARY"
+          echo "Audit candidate: $branch" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published verified Studio site to pages/radio-static-v2 ($commit)."
+      - name: Purge jsDelivr catalog cache
+        if: steps.publish.outputs.published == 'true'
+        continue-on-error: true
+        run: node scripts/purge-radio-jsdelivr.mjs
