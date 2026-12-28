@@ -27,23 +27,24 @@ let selectedId = null;
 const catalogState = { mode:'tracks', q:'', album:'', artist:'', sort:'newest', missingOnly:false };
 const DRAFT_KEY = 'ayer-star-studio-draft-v1';
 
+function bust(url){ return url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(); }
 async function loadData(){
   if (DATA) return DATA;
-  const r = await fetch(CATALOG_URL, {cache:'no-store'});
+  const r = await fetch(bust(CATALOG_URL), {cache:'no-store'});
   if (!r.ok) throw new Error('无法读取公开目录');
   return r.json();
 }
 async function loadVersion(){
   try {
-    const r = await fetch(VERSION_URL, {cache:'no-store'});
+    const r = await fetch(bust(VERSION_URL), {cache:'no-store'});
     if (r.ok) return r.json();
   } catch {}
   return null;
 }
 
-const VIEWS = { overview:'概览', catalog:'曲库与专辑', release:'发布新曲目', submit:'提交与发布' };
+const VIEWS = { overview:'发布新歌曲', catalog:'曲库管理', release:'发布新歌曲', submit:'发布记录与审核' };
 function showView(name){
-  if (!VIEWS[name]) name = 'overview';
+  if (!VIEWS[name] || name === 'overview') name = 'release';
   $$('.view').forEach(v => v.hidden = v.dataset.view !== name);
   $$('[data-nav]').forEach(b => { if (b.dataset.nav === name) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   $('#mobileTitle').textContent = VIEWS[name];
@@ -62,6 +63,7 @@ function stats(){
 }
 function renderOverview(){
   const s = stats();
+  if ($('#navCount')) $('#navCount').textContent = String(tracks.length);
   $('#kpiTracks').textContent = tracks.length;
   $('#kpiAlbums').textContent = s.albums.size;
   $('#kpiArtists').textContent = s.artists.size;
@@ -304,11 +306,10 @@ function clearDraft(){
 }
 function setStep(n){
   rel.step = Math.min(4, Math.max(1, n));
-  $$('[data-step-panel]').forEach(p => p.hidden = +p.dataset.stepPanel !== rel.step);
+  $$('[data-step-panel]').forEach(p => { p.hidden = false; });
   $$('.step').forEach(s => { const k = +s.dataset.step; if (k === rel.step) s.setAttribute('aria-current','step'); else s.removeAttribute('aria-current'); s.classList.toggle('done', k < rel.step); });
-  $('#prevStep').disabled = rel.step === 1;
-  $('#nextStep').hidden = rel.step === 4;
-  if (rel.step === 4) renderReleaseChecks();
+  if ($('#prevStep')) $('#prevStep').disabled = rel.step === 1;
+  renderReleaseChecks();
 }
 function stepValid(n){
   relFieldsFromDom();
@@ -322,7 +323,7 @@ function updateMediaUI(){
   $('#coverInfo').textContent = c ? c.name + ' · ' + fmtBytes(c.size) + ' · ' + c.name.split('.').pop().toUpperCase() : '支持 PNG / WebP / JPG，建议正方形';
   $('#audioClear').hidden = !a; $('#coverClear').hidden = !c;
   if (rel.audioUrl) { $('#relAudioPreview').src = rel.audioUrl; $('#relAudioPreview').hidden = false; } else { $('#relAudioPreview').hidden = true; $('#relAudioPreview').removeAttribute('src'); }
-  $('#coverThumb').src = rel.coverUrl || (window.__ICONMAP__ ? window.__ICONMAP__['albums.webp'] : A.icons + 'albums.webp');
+  $('#coverThumb').src = rel.coverUrl || '../icon-192.png';
   updateReleasePreview();
 }
 async function pickMedia(kind, file){
@@ -496,6 +497,11 @@ function renderLedgerTable(){
     return '<tr><td>' + (t ? '<img src="' + coverOf(t) + '" alt="">' : '') + '</td><td>' + esc(name) + '</td><td>' + (t ? esc(t.title) : '—') + '</td><td style="font-family:ui-monospace,Menlo,monospace;font-size:12px">' + esc(sha) + '</td><td><span class="lyr-tag">已应用</span></td></tr>';
   }).join('') || '<tr><td colspan="5">暂无记录</td></tr>') + '</tbody></table>';
   $('#siteInfo').textContent = tracks.length + ' 首 · ' + Object.keys(ledger).length + ' 条已应用记录';
+  const box = $('#publishStatusList');
+  if (box) {
+    const list = [...tracks].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at));
+    box.innerHTML = list.map(t => '<article class="live-item"><img src="' + coverOf(t) + '" alt=""><div><b>' + esc(t.title) + '</b><small>' + esc(albumName(t)) + '</small><small>' + esc(fmtDate(t.published_at)) + ' JST</small><span class="ok-line">自动审核通过 · 已同步网页端与 App</span></div></article>').join('') || '<p class="hint">暂无已发布曲目。</p>';
+  }
 }
 
 /* ---------- events ---------- */
@@ -602,7 +608,7 @@ async function boot(){
   if (localStorage.getItem(DRAFT_KEY)) restoreDraft(true); else $('#draftState').textContent = '尚未保存草稿';
   setStep(rel.step); updateMediaUI();
   renderWave($('#pvWave'), rel.id, 0.32);
-  showView(location.hash.slice(1) || 'overview');
+  showView(location.hash.slice(1) || 'release');
   document.body.dataset.ready = '1';
 }
 window.StarStudio = { showView, openInspector, precheck };
