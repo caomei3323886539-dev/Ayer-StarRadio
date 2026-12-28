@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#d7ebfb">
+<meta name="theme-color" content="#EAF3FF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="星音电台">
 <meta name="description" content="星音电台网页端：艾耶尔大陆原创音乐、专辑、歌单与双语歌词。">
@@ -15,147 +15,161 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./player.css?v=web3">
 </head>
-<body data-theme="orbit" data-view="home">
+<body data-theme="orbit" data-view="home" data-mini="off">
 <div class="sky" aria-hidden="true"></div>
-<div class="app">
-  <aside class="sidebar glass" aria-label="星音电台导航">
-    <a class="brand" href="./">
-      <img src="./icon-192.png" alt="">
-      <span><b>星音电台</b><small>网页端</small></span>
-    </a>
-    <nav class="side-nav" aria-label="主要页面">
-      <button type="button" data-view="home" class="active"><span class="ico" aria-hidden="true">⌂</span>现在就听</button>
-      <button type="button" data-view="library"><span class="ico" aria-hidden="true">▤</span>曲库</button>
-      <button type="button" data-view="albums"><span class="ico" aria-hidden="true">◉</span>专辑</button>
-      <button type="button" data-view="playlists"><span class="ico" aria-hidden="true">☰</span>歌单</button>
-      <button type="button" data-view="search"><span class="ico" aria-hidden="true">⌕</span>搜索</button>
-    </nav>
-    <div class="theme-box">
-      <p>主题</p>
-      <div class="theme-switch" role="group" aria-label="主题切换">
-        <button type="button" data-theme-set="orbit" class="active">星轨蓝白</button>
-        <button type="button" data-theme-set="sretia">斯蕾缇娅</button>
-      </div>
-    </div>
-    <div class="side-foot">
-      <p>音乐发布</p>
-      <a class="studio-link" href="./studio/">前往星音 Studio 发布台 →<small>./studio/</small></a>
-    </div>
-  </aside>
-
-  <div class="workspace">
-    <header class="topbar">
-      <div class="mobile-brand">
-        <img src="./icon-192.png" alt="">
-        <span><b>星音电台</b><small>网页端</small></span>
-      </div>
-      <label class="search-bar glass">
-        <span aria-hidden="true">⌕</span>
-        <input id="searchInput" type="search" placeholder="搜索歌曲、专辑或艺术家" autocomplete="off">
-      </label>
-      <button type="button" class="sync-pill glass" id="syncBtn" title="同步曲库">
-        <span class="dot" id="syncDot"></span>
-        <span id="syncLabel">正在同步曲库</span>
-      </button>
-    </header>
-
-    <main class="content" id="mainContent">
-      <section class="view" data-view="home" id="viewHome"></section>
-      <section class="view" data-view="library" id="viewLibrary" hidden></section>
-      <section class="view" data-view="albums" id="viewAlbums" hidden></section>
-      <section class="view" data-view="playlists" id="viewPlaylists" hidden></section>
-      <section class="view" data-view="search" id="viewSearch" hidden></section>
-      <section class="view" data-view="settings" id="viewSettings" hidden></section>
-    </main>
-  </div>
+<div class="glow" aria-hidden="true"></div>
+<div class="app-shell" id="appShell">
+  <main class="content" id="mainContent">
+    <section class="view" data-view="home" id="viewHome"></section>
+    <section class="view" data-view="library" id="viewLibrary" hidden></section>
+    <section class="view" data-view="settings" id="viewSettings" hidden></section>
+  </main>
 </div>
 
-<footer class="player-bar glass" id="playerBar">
-  <button type="button" class="now-mini" id="openPlayer" aria-label="打开完整播放器">
-    <img id="barCover" src="./icon-192.png" alt="">
-    <span><strong id="barTitle">等待播放</strong><small id="barArtist">从曲库选择一首歌曲</small></span>
-  </button>
-  <div class="bar-center">
-    <div class="transport">
-      <button type="button" id="prevBtn" aria-label="上一首">⏮</button>
-      <button type="button" class="play-btn" id="playBtn" aria-label="播放">▶</button>
-      <button type="button" id="nextBtn" aria-label="下一首">⏭</button>
-    </div>
-    <div class="bar-progress">
-      <span id="barTime">0:00</span>
-      <input id="barSeek" type="range" min="0" max="1000" value="0" aria-label="播放进度">
-      <span id="barDur">0:00</span>
-    </div>
-  </div>
-  <div class="bar-extra">
-    <button type="button" id="queueBtn" aria-label="播放队列">☰</button>
-    <button type="button" id="loopBtn" aria-label="循环模式">↻</button>
-    <label class="vol"><span aria-hidden="true">♪</span><input id="volumeBar" type="range" min="0" max="1" step="0.01" value="1" aria-label="音量"></label>
-  </div>
-  <div class="mini-progress" aria-hidden="true"><i id="miniFill"></i></div>
-</footer>
+<span id="syncLabel" class="sr-only">正在同步曲库</span>
+<button type="button" id="syncBtn" class="sr-only" tabindex="-1">同步曲库</button>
+<a class="studio-link sr-only" href="./studio/">前往星音 Studio 发布新歌</a>
 
-<nav class="tabbar glass" aria-label="移动端导航">
-  <button type="button" data-view="home" class="active"><span>⌂</span>现在就听</button>
-  <button type="button" data-view="library"><span>▤</span>曲库</button>
-  <button type="button" data-view="playlists"><span>☰</span>歌单</button>
-  <button type="button" data-view="settings"><span>⚙</span>设置</button>
-</nav>
+<div class="dock" id="dock">
+  <div class="mini-player glass-strong" id="playerBar" hidden>
+    <button type="button" class="mini-row" id="openPlayer" aria-label="打开正在播放">
+      <img id="barCover" src="./icon-192.png" alt="">
+      <span class="mini-meta">
+        <strong id="barTitle">等待播放</strong>
+        <small id="barArtist">从曲库选择一首歌曲</small>
+      </span>
+    </button>
+    <div class="mini-actions">
+      <span class="mini-buffer" id="miniBuffer" hidden aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="playBtn" aria-label="播放"></button>
+      <button type="button" class="icon-btn" id="nextBtn" aria-label="下一首"></button>
+    </div>
+    <div class="mini-progress" aria-hidden="true"><i id="miniFill"></i></div>
+  </div>
+  <nav class="tabbar glass-strong" aria-label="主要页面">
+    <button type="button" data-view="home" class="active" aria-current="page">
+      <span class="tab-ico" data-icon="home"></span>
+      <span>立即收听</span>
+    </button>
+    <button type="button" data-view="library">
+      <span class="tab-ico" data-icon="library"></span>
+      <span>资料库</span>
+    </button>
+    <button type="button" data-view="settings">
+      <span class="tab-ico" data-icon="settings"></span>
+      <span>设置</span>
+    </button>
+  </nav>
+</div>
 
+<div class="np-backdrop" id="npBackdrop" hidden></div>
 <section class="full-player" id="fullPlayer" hidden>
-  <div class="full-bg" id="fullBg"></div>
-  <header class="full-top">
-    <a class="brand compact glass" href="./"><img src="./icon-192.png" alt=""><span><b>星音电台</b></span></a>
-    <div class="full-top-actions">
-      <span class="live-pill glass" id="livePill">正在播放 · 双语歌词</span>
-      <button type="button" class="icon-btn glass" id="closePlayer" aria-label="关闭播放器">✕</button>
-    </div>
-  </header>
-  <div class="full-body">
-    <div class="full-left">
+  <div class="np-cover-bg" id="fullBg"></div>
+  <div class="np-scrim"></div>
+  <div class="np-inner">
+    <div class="np-handle" id="npHandle" aria-hidden="true"></div>
+    <header class="np-top">
+      <button type="button" class="np-icon" id="closePlayer" aria-label="收起播放器"></button>
+      <div class="art-toggle" role="group" aria-label="封面显示">
+        <button type="button" id="showCover" class="active">封面</button>
+        <button type="button" id="showVinyl">黑胶</button>
+      </div>
+      <button type="button" class="np-icon lyrics-toggle" id="lyricsToggle" aria-label="歌词"></button>
+    </header>
+    <div class="np-stage" id="npStage">
       <div class="art-stage" id="artStage">
         <img id="fullCover" class="full-cover" alt="">
-        <div class="vinyl" id="vinylDisc" hidden>
-          <div class="vinyl-groove"></div>
-          <img id="vinylCover" alt="">
+        <div class="vinyl-wrap" id="vinylDisc" hidden>
+          <div class="vinyl-platter"></div>
+          <div class="vinyl-disc">
+            <div class="vinyl-groove"></div>
+            <div class="vinyl-sheen"></div>
+            <img id="vinylCover" alt="">
+            <span class="vinyl-hole"></span>
+          </div>
+          <div class="tonearm" id="tonearm" aria-hidden="true">
+            <i class="tonearm-base"></i>
+            <i class="tonearm-arm"></i>
+            <i class="tonearm-head"></i>
+          </div>
         </div>
-        <div class="art-toggle glass" role="group" aria-label="封面显示">
-          <button type="button" id="showCover" class="active">封面</button>
-          <button type="button" id="showVinyl">黑胶唱片</button>
-        </div>
       </div>
-      <h1 id="fullTitle">等待播放</h1>
-      <p id="fullMeta">星音电台</p>
-      <div class="full-progress">
-        <span id="fullTime">0:00</span>
-        <input id="fullSeek" type="range" min="0" max="1000" value="0" aria-label="播放进度">
-        <span id="fullDur">0:00</span>
-      </div>
-      <div class="full-transport">
-        <button type="button" id="fullShuffle" aria-label="随机播放">⇄</button>
-        <button type="button" id="fullPrev" aria-label="上一首">⏮</button>
-        <button type="button" class="play-btn large" id="fullPlay" aria-label="播放">▶</button>
-        <button type="button" id="fullNext" aria-label="下一首">⏭</button>
-        <button type="button" id="fullLoop" aria-label="循环模式">↻</button>
-      </div>
-      <div class="full-tools">
-        <button type="button" class="chip glass" id="speedBtn">1.0x</button>
-        <button type="button" class="chip glass" id="sleepBtn">睡眠定时</button>
-        <button type="button" class="chip glass" id="downloadBtn">下载</button>
-        <button type="button" class="chip glass" id="fullQueueBtn">歌单</button>
+      <div class="lyrics-pane" id="lyricsPane" hidden>
+        <button type="button" class="lyric-size-pill" id="lyricSizeCycle" aria-label="歌词字号">标准</button>
+        <div class="lyrics-scroll" id="lyricsScroll"></div>
       </div>
     </div>
-    <div class="full-lyrics" id="lyricsPane">
-      <p class="lyrics-kicker">歌词</p>
-      <div class="lyrics-scroll" id="lyricsScroll"></div>
+    <div class="np-title-row">
+      <div>
+        <h1 id="fullTitle">等待播放</h1>
+        <p id="fullMeta">星音电台</p>
+      </div>
+      <div class="np-title-actions">
+        <button type="button" class="np-icon" id="fullAddPlaylist" aria-label="加入歌单"></button>
+        <button type="button" class="np-icon" id="fullFav" aria-label="收藏"></button>
+      </div>
+    </div>
+    <div class="np-seek" id="fullSeekHit">
+      <div class="np-seek-track"><i id="fullSeekFill"></i></div>
+    </div>
+    <div class="np-times">
+      <span id="fullTime">0:00</span>
+      <span id="fullDur">--:--</span>
+    </div>
+    <div class="np-controls">
+      <button type="button" class="np-ctrl" id="fullShuffle" aria-label="随机播放"></button>
+      <button type="button" class="np-ctrl skip" id="fullPrev" aria-label="上一首"></button>
+      <button type="button" class="np-play" id="fullPlay" aria-label="播放"></button>
+      <button type="button" class="np-ctrl skip" id="fullNext" aria-label="下一首"></button>
+      <button type="button" class="np-ctrl" id="fullLoop" aria-label="循环模式"></button>
+    </div>
+    <button type="button" class="queue-pill" id="fullQueueBtn">播放队列 · 0 首</button>
+    <div class="np-pills">
+      <button type="button" class="action-pill" id="sleepBtn">睡眠定时</button>
+      <button type="button" class="action-pill" id="speedBtn">倍速与音效 · 1.0x</button>
     </div>
   </div>
 </section>
 
-<aside class="queue-drawer glass" id="queueDrawer" hidden>
-  <header><b>播放队列</b><button type="button" id="closeQueue" aria-label="关闭队列">✕</button></header>
+<aside class="sheet glass-strong" id="queueDrawer" hidden>
+  <header><b>播放队列</b><button type="button" id="closeQueue" aria-label="关闭队列"></button></header>
   <div id="queueList"></div>
 </aside>
+
+<aside class="sheet glass-strong" id="playlistSheet" hidden>
+  <header><b>加入歌单</b><button type="button" id="closePlaylistSheet" aria-label="关闭"></button></header>
+  <p class="sheet-sub" id="playlistSheetTrack"></p>
+  <button type="button" class="sheet-cta" id="createAndAddPlaylist">新建歌单并加入</button>
+  <div id="playlistPickerList"></div>
+</aside>
+
+<aside class="sheet glass-strong" id="sleepSheet" hidden>
+  <header><b>睡眠定时关闭</b><button type="button" id="closeSleepSheet" aria-label="关闭"></button></header>
+  <p class="sheet-sub" id="sleepSheetStatus">选择定时时长，到点后将平滑暂停播放</p>
+  <div class="sheet-options" id="sleepOptions"></div>
+</aside>
+
+<aside class="sheet glass-strong" id="speedSheet" hidden>
+  <header><b>倍速与音效</b><button type="button" id="closeSpeedSheet" aria-label="关闭"></button></header>
+  <p class="sheet-label">播放倍速</p>
+  <div class="pill-row" id="speedPills"></div>
+  <p class="sheet-label">音效预设</p>
+  <div class="sheet-options" id="presetOptions"></div>
+</aside>
+
+<div class="menu-pop glass-strong" id="trackMenu" hidden></div>
+
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal glass-strong" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">歌单</h2>
+    <p id="modalText" hidden></p>
+    <input id="modalInput" type="text" maxlength="80" placeholder="输入歌单名称">
+    <div class="modal-actions">
+      <button type="button" id="modalCancel">取消</button>
+      <button type="button" class="primary" id="modalConfirm">保存</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <audio id="audio" preload="metadata"></audio>

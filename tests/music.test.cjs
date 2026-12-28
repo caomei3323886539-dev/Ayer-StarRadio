@@ -52,8 +52,8 @@ test('legacy bookmarks redirect to the web player root',()=>{
 });
 
 test('dual themes and core player controls exist',()=>{
- assert.match(html,/data-theme-set="orbit"/);
- assert.match(html,/data-theme-set="sretia"/);
+ assert.match(script,/data-theme-set="orbit"/);
+ assert.match(script,/data-theme-set="sretia"/);
  assert.match(html,/id="fullPlayer"/);
  assert.match(html,/id="showVinyl"/);
  assert.match(html,/id="lyricsScroll"/);

@@ -32,10 +32,12 @@ try{
    return document.querySelector('#barTitle')?.textContent===title&&a.currentSrc.endsWith(path)&&!a.paused&&a.duration>0;
   },{title:t.title,path:t.audio.path},{timeout:30000});
  }
- await page.locator('#viewHome [data-fav]').click();
- await page.locator('.sidebar button[data-view=playlists]').click();
- page.once('dialog',d=>d.accept('Beta2 test'));
+ await page.locator('#viewHome [data-fav]').first().click();
+ await page.locator('.tabbar button[data-view=library]').click();
+ await page.locator('[data-filter=playlists]').click();
  await page.locator('#createPlaylist').click();
+ await page.locator('#modalInput').fill('Beta2 test');
+ await page.locator('#modalConfirm').click();
  await page.waitForFunction(()=>document.querySelector('#viewPlaylists')?.textContent.includes('Beta2 test'));
  const personal=await page.evaluate(()=>JSON.parse(localStorage.getItem('ayer-radio-static-personal-v1')));
  assert.equal(personal.favorites.length,1);

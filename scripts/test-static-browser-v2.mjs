@@ -38,9 +38,10 @@ try{
  await page.locator('#showVinyl').click();
  assert.equal(await page.locator('#vinylDisc').isHidden(),false);
  await page.locator('#closePlayer').click();
- await page.locator('.sidebar button[data-view=library]').click();
+ await page.locator('.tabbar button[data-view=library]').click();
  await page.waitForFunction(n=>document.querySelectorAll('#viewLibrary .track-row').length===n,tracks.length);
- await page.locator('.sidebar button[data-view=playlists]').click();
+ await page.locator('.tabbar button[data-view=library]').click();
+ await page.locator('[data-filter=playlists]').click();
  await page.locator('#createPlaylist').waitFor();
  await page.goto(root+'cloud.html');await page.waitForURL(url=>url.pathname.endsWith('/Ayer-StarRadio/')||url.pathname.endsWith('/Ayer-StarRadio/index.html')||url.href.replace(/\/$/,'')===root.replace(/\/$/,''));
  await page.goto(root+'public.html');await waitReady(page);
