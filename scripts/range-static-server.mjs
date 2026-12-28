@@ -11,9 +11,10 @@ export async function startStaticServer(){
    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
    const url=new URL(req.url,'http://127.0.0.1');
    if(!url.pathname.startsWith(prefix)){res.writeHead(404);res.end();return}
-   const file=path.resolve(base,decodeURIComponent(url.pathname.slice(prefix.length))||'index.html');
-   if(!file.startsWith(base+path.sep)){res.writeHead(403);res.end();return}
-   const info=await stat(file);
+   let file=path.resolve(base,decodeURIComponent(url.pathname.slice(prefix.length))||'index.html');
+   if(!file.startsWith(base+path.sep)&&file!==base){res.writeHead(403);res.end();return}
+   let info=await stat(file);
+   if(info.isDirectory()){file=path.join(file,'index.html');info=await stat(file);}
    if(!info.isFile()){res.writeHead(404);res.end();return}
    const total=info.size;
    const headers={'Content-Type':types[path.extname(file).toLowerCase()]||'application/octet-stream','Accept-Ranges':'bytes','Cache-Control':'no-cache'};

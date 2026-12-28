@@ -37,7 +37,7 @@ jobs:
           fi
       - name: Verify and build allowlisted site
         run: |
-          node --input-type=module --check < music.js
+          node --check player.js
           node --check sw.js
           EXPECTED_TRACKS=12 EXPECTED_TOTAL_BYTES=154545621 node scripts/validate-static-catalog.mjs
           node scripts/build-radio-pages.mjs

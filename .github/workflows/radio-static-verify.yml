@@ -9,6 +9,8 @@ on:
       - 'music.js'
       - 'music.html'
       - 'index.html'
+      - 'player.js'
+      - 'player.css'
       - 'sw.js'
   workflow_dispatch:
 permissions:
@@ -27,10 +29,10 @@ jobs:
           node-version: '22'
       - name: Verify static catalog and runtime
         run: |
-          node --input-type=module --check < music.js
+          node --check player.js
           node --check sw.js
           node scripts/validate-static-catalog.mjs
-          if grep -Ei 'supabase\.co|supabase-js' music.js music.html index.html cloud.html public.html sw.js; then exit 1; fi
+          if grep -Ei 'supabase\.co|supabase-js|cdn\.jsdelivr|gcore|gh-proxy' player.js player.css index.html music.html cloud.html public.html sw.js studio/studio-app.js; then exit 1; fi
       - name: Install FFmpeg
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Decode all audio and artwork
