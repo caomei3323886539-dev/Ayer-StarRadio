@@ -51,7 +51,7 @@ try{
  console.log('STUDIO MOBILE PASS: catalog boot, publish form, draft, ZIP export, unsupported file rejection, zero external requests');
  await context.close();
  const desktop=await browser.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'});
- const dp=await desktop.newPage();await dp.goto(root);await dp.locator('a.studio-link').click();await dp.waitForURL(/\/studio\/?/);
+ const dp=await desktop.newPage();await dp.goto(root);await dp.locator('.tabbar button[data-view=settings]').click();await dp.locator('#viewSettings a.studio-link').click();await dp.waitForURL(/\/studio\/?/);
  await dp.waitForFunction(()=>document.body.dataset.ready==='1');
  assert.match(await dp.locator('h1').first().textContent(),/发布新歌曲|欢迎回到星音 Studio/);
  await dp.goto(root+'studio/index.html#catalog');

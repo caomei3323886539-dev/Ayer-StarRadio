@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 const out=path.resolve(process.env.RADIO_DIST||'dist-radio-pages');
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
-const required=['index.html','player.css','player.js','music.html','music.js','music.css','local-library.js','sw.js','manifest.webmanifest','icon.svg','cloud.html','public.html','data/tracks.json','version.json','favicon.ico','favicon-16x16.png','favicon-32x32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
+const required=['index.html','player.css','player.js','music.html','music.js','music.css','local-library.js','sw.js','manifest.webmanifest','icon.svg','cloud.html','public.html','data/tracks.json','version.json','favicon.ico','favicon-16x16.png','favicon-32x32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','assets/theme-preview-default.png','assets/theme-preview-sletia.png'];
 async function walk(dir){
  const entries=await readdir(dir,{withFileTypes:true});
  const files=[];
