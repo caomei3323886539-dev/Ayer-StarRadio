@@ -25,8 +25,8 @@ for(const [src,dest,name] of studioFiles){
   await writeFile(dest,output);
  }else await copyFile(src,dest);
 }
-const musicPath=path.join(out,'music.html'),html=await readFile(musicPath,'utf8');
-if(!html.includes('<div class="side-links">'))throw Error('Missing Studio navigation slot');
-if(!html.includes('./studio/index.html'))await writeFile(musicPath,html.replace('<div class="side-links">','<div class="side-links">\n      <a href="./studio/index.html">星音 Studio <span aria-hidden="true">↗</span></a>'));
+const indexPath=path.join(out,'index.html'),html=await readFile(indexPath,'utf8');
+if(!html.includes('./studio/'))throw Error('Missing Studio navigation slot');
+if(!html.includes('player.js'))throw Error('Missing web player runtime');
 const sizes=await Promise.all(studioFiles.map(([,dest])=>stat(dest)));
-console.log('STUDIO PACKAGE PASS: '+sizes.reduce((n,s)=>n+s.size,0)+' bytes; existing player preserved');
+console.log('STUDIO PACKAGE PASS: '+sizes.reduce((n,s)=>n+s.size,0)+' bytes; web player and Studio packaged');

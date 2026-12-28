@@ -1,67 +1,18 @@
-# Ayer Star Radio — Astral Radio Engine V2.0 Beta 2
+# 星音电台网页端 · Ayer StarRadio Web
 
-迁移候选分支：`migration/radio-static-v2`。生产 `main` 及旧云项目暂时保留，验收前不要合并或停用旧服务。
+当前开发分支：`migration/radio-static-v2`。站点根目录 `./` 是听众网页播放器，`./studio/` 是纯音乐发布前台。
 
 ## 独立运行
 
-- GitHub Pages 静态托管；`music.html` 为统一播放器。
-- `data/tracks.json` 为公开曲目目录；`music/` 与 `covers/` 保存原始公开媒体。
-- 已迁移 12 首公开音乐、12 张封面，原始媒体合计 154545621 字节。音频未重编码。
-- 收藏、公开音乐歌单、播放历史、昵称保存在当前浏览器。个人中心支持 JSON 导入导出；不包含本机音频文件。旧 IndexedDB 本机音乐库及高级歌词工作台保留。
-- `cloud.html` 与 `public.html` 仅作兼容跳转；旧版工具通过 `index.html?legacy=1` 打开。独立版没有远程登录及跨设备同步。
-- 不要把私人备份或密钥写入公开仓库。
+- GitHub Pages 静态托管。网页端与 Studio 全部使用同源相对路径：`./data/tracks.json`、`./music/`、`./covers/`、`./icon-512.png`。
+- 读取 `data/tracks.json` 与 `version.json` 时附加 `?_t=<epochMs>` 并使用 `cache: 'no-store'`，避免浏览器继续使用旧曲库。
+- 本阶段不接入 Fastly / Gcore / jsDelivr / gh-proxy。国内网络请先直接访问 GitHub Pages。
+- `music.html`、`cloud.html`、`public.html` 仅作兼容跳转，进入 `./`。
+- 收藏、歌单、播放历史保存在当前浏览器，支持 JSON 导入导出，便于备份并与 Android App 交换个人数据。
+- Studio 继续在本机打包 `radio-release-<UUID>.zip` 与资料变更 JSON，由已登录的 GitHub 账户提交到 `releases/inbox/`。Actions 自动审核后发布到 `pages/radio-static-v2`。
 
 ## 验收与发布
 
-`node scripts/validate-static-catalog.mjs` 检查目录和文件哈希。Beta 2 验收工作流还执行媒体完整解码、桌面和移动浏览器测试。只有工作流通过、实机测试通过且确认 GitHub Pages 部署无误后，才考虑停用旧项目。
-迁移脚本只用于一次性读取旧公开资源；正式发布前须停止其运行，不将它用于日常曲目发布。
-若正式切换异常，恢复旧 Pages 版本并保留旧 Supabase 服务。本地数据不得通过清理站点数据的方式进行回滚。
+`node scripts/validate-static-catalog.mjs` 检查目录和文件哈希。合并进 `migration/radio-static-v2` 后，若变更包含 Studio 或网页端发布文件，`radio-studio-submit.yml` 会构建并在验收通过后更新 `pages/radio-static-v2`。
 
----
-
-历史版本说明（保留）：
-
-# Ayer Star Radio v0.6.2
-
-从播放页或编辑歌曲资料进入「歌词精修工作台」。可载入歌曲现有时间歌词或导入双语 LRC。点击「读取波形」，拖动歌词编号，或使用方向键微调。使用「重复歌词」逐次试听并记录复核状态。间奏提示来自 LRC 中的间奏行或超过 19 秒的句间隔。
-
-修订草稿按歌曲保存在当前浏览器，重新打开时自动恢复。应用前会检查原文、翻译、顺序和时长。无法解码波形时，仍可用时间轴、数字时间输入和浏览器支持的音频试听。
-
-
-星光音乐空间：独立播放页、播放队列、歌词/LRC、排序、动态星光。
-
-部署：将 index.html、sw.js、manifest.webmanifest、icon.svg 上传至 GitHub Pages 仓库根目录。
-
-兼容性：继续使用 IndexedDB `ayer-star-radio` v2，保留歌曲、收藏、歌单。请勿清除站点数据。
-
-注意：歌词存储在歌曲元数据中，浏览器可能限制后台播放。
-
-## v0.5.2
-- 播放队列支持上移、下移、移除（不删除本地歌曲）
-- 音乐库排序选项会保存在当前浏览器
-
-## v0.5.2
-- LRC 时间歌词支持点击跳转播放位置
-- 播放队列触控按钮布局优化
-- 完整播放页总时长同步修复
-
-## v0.5.2
-- 完整播放器的播放/暂停、随机/循环、歌词/队列、动画开关与真实状态同步
-- 改善移动端按钮反馈
-
-## v0.5.2 沉浸式音乐舞台（交互基础版）
-- 三个可切换舞台场景（当前为程序化背景和角色占位符）
-- 角色点击互动与本地场景记忆
-- 真实音频控制：播放/暂停、切歌、随机/循环、进度拖动
-- 播放状态驱动唱片旋转；音乐库沿用原 IndexedDB
-
-## v0.5.2 简洁幻想音乐界面
-- 简化首页、音乐库与移动端导航视觉
-- 将多场景互动音乐舞台收纳为可展开区域
-- 保留原音乐库、歌单、歌词、舞台互动与播放器逻辑
-
-## v0.5.2 幻想音乐界面精修
-- 专辑网格改为简洁正方形封面展示
-- 底部迷你播放器紧凑化；歌曲信息可展开完整播放页
-- 完整播放页与移动端布局调整
-- 保留 IndexedDB 音乐库及原有播放功能
+不要把私人备份或密钥写入公开仓库。网页不保存 GitHub 密钥。

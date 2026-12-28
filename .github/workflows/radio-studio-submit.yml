@@ -5,6 +5,15 @@ on:
     paths:
       - 'releases/inbox/**'
       - 'studio/**'
+      - 'index.html'
+      - 'player.js'
+      - 'player.css'
+      - 'music.html'
+      - 'cloud.html'
+      - 'public.html'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'scripts/build-radio-release.mjs'
       - 'scripts/process-studio-inbox.py'
       - 'scripts/test-studio-inbox.py'
       - 'scripts/test-radio-publish.mjs'
@@ -47,6 +56,7 @@ jobs:
           python3 scripts/process-studio-inbox.py --work . --inbox releases/inbox
           node scripts/validate-static-catalog.mjs
           node --check studio/studio-app.js
+          node --check player.js
           test -f studio/index.html
           test -f studio/studio-app.css
           test -f studio/library.html

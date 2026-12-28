@@ -25,13 +25,12 @@ jobs:
         run: |
           node scripts/validate-static-catalog.mjs
           node --check sw.js
-          node --input-type=module --check < music.js
+          node --check player.js
           node <<'JS'
           const fs=require('node:fs'),assert=require('node:assert/strict');
-          for(const file of ['public.html','cloud.html']){
+          for(const file of ['public.html','cloud.html','music.html']){
             const html=fs.readFileSync(file,'utf8');
-            assert.ok(html.includes('url=./music.html'));
-            assert.ok(!/<script/i.test(html));
+            assert.ok(html.includes('url=./'));
           }
           const catalog=JSON.parse(fs.readFileSync('data/tracks.json','utf8'));
           for(const track of catalog.tracks){
@@ -39,7 +38,7 @@ jobs:
             for(const key of Object.keys(track)) assert.ok(['track_id','title','artist','album','lyrics','published','published_at','updated_at','audio','cover'].includes(key),'Unexpected catalog field '+key);
             for(const kind of ['audio','cover']) for(const key of Object.keys(track[kind])) assert.ok(['path','bytes','sha256','mime'].includes(key),'Unexpected media field '+key);
           }
-          for(const file of ['index.html','music.html','music.js','cloud.html','public.html','sw.js']){
+          for(const file of ['index.html','player.js','music.html','cloud.html','public.html','sw.js']){
             const src=fs.readFileSync(file,'utf8');
             assert.ok(!/supabase\.co|supabase-js|sb_secret_|SUPABASE_SERVICE_ROLE_KEY/i.test(src),file);
           }

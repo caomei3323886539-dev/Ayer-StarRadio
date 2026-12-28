@@ -58,7 +58,7 @@ jobs:
             assert.equal((await a.arrayBuffer()).byteLength,64);
             const c=await fetch(root+t.cover.path,{method:'HEAD',signal:AbortSignal.timeout(20000)});assert.ok(c.ok);
           }
-          for(const [path,marker] of [['music.html','./studio/index.html'],['index.html','./studio/'],['manifest.webmanifest','"start_url": "./studio/"'],['studio/index.html','星音 Studio'],['studio/index.html','../music.html'],['studio/index.html','../index.html?legacy=1'],['studio/library.html','./index.html#catalog'],['studio/publish.html','./index.html#submit'],['studio/studio-app.js','../data/tracks.json'],['studio/studio-app.js','../version.json'],['studio/studio-app.css','.sidebar'],['studio/assets/icons/brand-mark.webp',null],['favicon.ico',null],['icon-192.png',null],['icon-512.png',null],['icon-maskable-512.png',null]]){
+          for(const [path,marker] of [['music.html','url=./'],['index.html','./studio/'],['index.html','player.js'],['manifest.webmanifest','"start_url": "./"'],['studio/index.html','星音 Studio'],['studio/index.html','href="../"'],['studio/library.html','./index.html#catalog'],['studio/publish.html','./index.html#release'],['studio/studio-app.js','../data/tracks.json'],['studio/studio-app.js','../version.json'],['studio/studio-app.css','.sidebar'],['favicon.ico',null],['icon-192.png',null],['icon-512.png',null],['icon-maskable-512.png',null],['player.js','no-store']]){
             const r=await fetch(root+path+'?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});assert.ok(r.ok,path);if(marker)assert.ok((await r.text()).includes(marker),path);
           }
           console.log('HOSTED STUDIO PASS: '+version.version+', '+tracks.length+' songs, media ranges and Apple-style Studio assets');
@@ -85,6 +85,8 @@ jobs:
               page.on('pageerror',e=>errors.push(e.message));
               page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(root))external.push(r.url())});
               await context.route(url=>/^https?:/.test(url.href)&&!url.href.startsWith(root),r=>r.abort());
+              await page.goto(root);
+              await page.waitForFunction(n=>document.querySelector('#syncLabel')?.textContent.includes(n+' 首'),expected.tracks);
               await page.goto(root+'studio/index.html');
               await page.waitForFunction(n=>document.body.dataset.ready==='1'&&document.querySelector('#kpiTracks')?.textContent===String(n),expected.tracks);
               await page.locator('[data-nav="catalog"]:visible').click();

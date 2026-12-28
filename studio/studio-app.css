@@ -9,6 +9,7 @@
   color:var(--ink); color-scheme:light;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;min-height:100%;overflow-x:hidden}
 body{
   background:
@@ -42,6 +43,21 @@ a{color:var(--ice)}
 .nav{display:flex;flex-direction:column;gap:4px}
 .nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 10px;border:1px solid transparent;border-radius:16px;background:transparent;text-align:left;font-size:14.5px;color:var(--ink2);transition:background .18s,color .18s,box-shadow .18s}
 .nav button img{width:36px;height:36px;flex:none;filter:drop-shadow(0 4px 6px rgba(20,70,150,.18))}
+.nav button em{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted)}
+.cover-row{display:flex;gap:12px;align-items:end;margin-top:14px}
+.cover-row .thumb{width:88px;height:88px;border-radius:18px;object-fit:cover}
+.cover-row .grow{flex:1;min-width:0}
+.path-pill{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid #fff;color:var(--muted);font-size:12px}
+.status-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.live-list{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow:auto}
+.live-item{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:rgba(255,255,255,.72);border:1px solid #fff}
+.live-item img{width:52px;height:52px;border-radius:12px;object-fit:cover}
+.live-item b,.live-item small{display:block}
+.live-item small{color:var(--muted);font-size:12px;margin-top:2px}
+.ok-line{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:999px;background:rgba(43,182,115,.12);color:#1a7a4c;font-size:12px}
+.lrc-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lrc-head span{color:var(--muted);font-size:12px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:12px}
 .nav button:hover{background:rgba(255,255,255,.7)}
 .nav button[aria-current="page"]{background:linear-gradient(135deg,#ffffff,#eaf3ff);color:var(--ink);font-weight:600;border-color:#fff;box-shadow:0 8px 20px -12px rgba(22,119,255,.55), inset 0 0 0 1px rgba(22,119,255,.12)}
 .nav button[aria-current="page"]::after{content:"";margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(217,164,65,.18)}

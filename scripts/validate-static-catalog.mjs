@@ -13,7 +13,7 @@ for(const t of doc.tracks){
   size+=bytes.length;
  }
 }
-const js=await readFile('music.js','utf8');
-if(/\bsb\b|supabase\.co|supabase-js/.test(js))throw Error('Runtime still contains old backend references');
+const js=await readFile('player.js','utf8');
+if(/\bsb\b|supabase\.co|supabase-js|jsdelivr|gcore|gh-proxy|fastly/i.test(js))throw Error('Runtime still contains old backend or CDN references');
 if(process.env.EXPECTED_TOTAL_BYTES&&size!==Number(process.env.EXPECTED_TOTAL_BYTES))throw Error('Unexpected asset total');
 console.log('PASS: '+expected+' public songs, '+expected+' covers, '+size+' bytes; checksums and static runtime verified');
