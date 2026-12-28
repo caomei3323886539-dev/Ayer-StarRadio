@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -23,14 +23,17 @@ jobs:
           node --test tests/music.test.cjs tests/workbench.test.cjs
       - name: Browser test dependencies
         run: |
-          npm install --no-save playwright@1.57.0
-          npx playwright install --with-deps chromium
+          npm install --prefix /tmp/radio-browser --no-audit --no-fund playwright@1.56.1
+          /tmp/radio-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Serve web player
         run: python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/ayer-preview.log 2>&1 &
       - name: Test catalog load and mobile layout
+        env:
+          PLAYWRIGHT_MODULE: /tmp/radio-browser/node_modules/playwright
         run: |
           node <<'JS'
-          const {chromium}=require('playwright');
+          const {createRequire}=require('node:module');
+          const {chromium}=createRequire(process.cwd()+'/')(process.env.PLAYWRIGHT_MODULE);
           const assert=require('node:assert/strict');
           (async()=>{
             const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
