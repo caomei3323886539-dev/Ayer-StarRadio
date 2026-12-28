@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eaf2fc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="星音 Studio">
+<title>星音 Studio · 音乐发布前台</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="studio-app.css">
+<script>
+(function(){
+ var views={overview:1,catalog:1,release:1,submit:1};
+ function applyHashView(){
+  var name=(location.hash||'#release').slice(1);
+  if(!views[name]) name='release';
+  document.querySelectorAll('.view').forEach(function(view){view.hidden=view.dataset.view!==name;});
+  document.body.dataset.view=name;
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',applyHashView);
+ else applyHashView();
+ window.addEventListener('hashchange',applyHashView);
+})();
+</script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="sidebar-inner glass">
+      <div class="brand"><img src="../icon-192.png" alt="星音 Studio 标志"><div><b>星音 Studio</b><small>音乐发布前台</small></div></div>
+      <nav class="nav" aria-label="工作区">
+        <button type="button" data-nav="release"><span>发布新歌</span></button>
+        <button type="button" data-nav="catalog"><span>曲库管理</span><em id="navCount">0</em></button>
+        <button type="button" data-nav="submit"><span>发布记录与审核</span></button>
+        <button type="button" data-nav="overview" hidden>概览</button>
+      </nav>
+      <div class="side-foot">
+        <span class="nav-label">听众入口</span>
+        <a class="side-link" href="../">打开星音电台网页端 →</a>
+        <a class="side-link" href="../music.html">兼容入口 music.html</a>
+        <span class="ver" id="studioVer">星音 Studio · 目录加载中</span>
+      </div>
+    </div>
+  </aside>
+
+  <header class="mobile-top glass">
+    <img class="bm" src="../icon-192.png" alt="">
+    <div class="tt"><b id="mobileTitle">发布新歌曲</b><small>星音 Studio · 音乐发布前台</small></div>
+    <button type="button" class="icon-btn" id="menuBtn" aria-label="更多链接">⋯</button>
+  </header>
+
+  <main class="main">
+    <section class="view" data-view="overview" hidden>
+      <div class="hero glass">
+        <div>
+          <div class="eyebrow">AYER STAR STUDIO</div>
+          <h1>欢迎回到星音 Studio</h1>
+          <p>纯音乐发布前台。听众播放已移至星音电台网页端。</p>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi glass"><div><small>已发布曲目</small><strong id="kpiTracks">—</strong></div></div>
+        <div class="kpi glass"><div><small>专辑</small><strong id="kpiAlbums">—</strong></div></div>
+        <div class="kpi glass"><div><small>创作者</small><strong id="kpiArtists">—</strong></div></div>
+        <div class="kpi glass"><div><small>总媒体容量</small><strong id="kpiSize">—</strong></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card glass"><h2>数据健康与待办</h2><div class="insights" id="insights"></div></div>
+        <div class="card glass"><h2>最近发布台账</h2><div id="ledgerRecent"></div></div>
+      </div>
+      <div class="card glass"><h2>按发布时间排序的曲目</h2><div class="track-list" id="recentList"></div></div>
+    </section>
+
+    <section class="view" data-view="catalog" hidden>
+      <div class="topbar"><div><h1>曲库管理</h1><div class="sub">检索、试听并编辑公开曲目资料；修改需导出变更包后提交审核。</div></div><span class="badge"><span class="dot"></span>公开目录 · 只读源</span></div>
+      <div class="toolbar">
+        <div class="seg" role="tablist" aria-label="视图切换"><button type="button" role="tab" data-mode="tracks">曲目列表</button><button type="button" role="tab" data-mode="albums">专辑视图</button></div>
+        <input class="field search" id="search" type="search" placeholder="搜索曲名、专辑、创作者或 UUID" aria-label="搜索">
+        <select class="field" id="albumFilter" aria-label="专辑筛选"></select>
+        <select class="field" id="artistFilter" aria-label="创作者筛选"></select>
+        <select class="field" id="sort" aria-label="排序"><option value="newest">最新发布</option><option value="oldest">最早发布</option><option value="title">曲名 A–Z</option><option value="size">资源容量</option></select>
+        <button class="chip" type="button" id="missingChip" aria-pressed="false">待补歌词</button>
+      </div>
+      <p class="count-line" id="catalogCount"></p>
+      <div class="panel glass" id="catalogBody"></div>
+    </section>
+
+    <section class="view" data-view="release">
+      <div class="topbar">
+        <div><h1>发布新歌曲</h1><div class="sub">只处理上传、编辑、发布与审核。听歌请前往星音电台网页端。</div></div>
+        <div class="top-actions">
+          <span class="path-pill">/studio/</span>
+          <div class="draft-state" id="draftState">尚未保存草稿</div>
+        </div>
+      </div>
+      <div class="steps" role="tablist" aria-label="发布步骤" hidden>
+        <button class="step" type="button" data-step="1"><span class="n">1</span><span>基础资料</span></button>
+        <button class="step" type="button" data-step="2"><span class="n">2</span><span>媒体</span></button>
+        <button class="step" type="button" data-step="3"><span class="n">3</span><span>歌词</span></button>
+        <button class="step" type="button" data-step="4"><span class="n">4</span><span>打包</span></button>
+      </div>
+      <div class="rel-grid">
+        <div class="card glass">
+          <h2>发布新歌曲</h2>
+          <div data-step-panel="1">
+            <div class="drop">
+              <div class="grow"><b>音频 MP3 / WAV</b><small id="audioInfo">拖到此处，或选择文件</small></div>
+              <label class="btn small file-btn">选择音频<input type="file" id="relAudio" accept=".mp3,.wav,audio/mpeg,audio/wav"></label>
+              <button class="btn small" type="button" id="audioClear" hidden>移除</button>
+            </div>
+            <audio id="relAudioPreview" controls preload="metadata" hidden style="width:100%;margin-top:10px"></audio>
+            <div class="cover-row">
+              <img class="thumb" id="coverThumb" src="../icon-192.png" alt="封面预览">
+              <div class="grow">
+                <label class="lbl" for="relTitle">歌曲标题</label>
+                <input class="field" id="relTitle" maxlength="200" placeholder="输入曲名">
+              </div>
+              <label class="btn small file-btn">封面预览<input type="file" id="relCover" accept=".png,.webp,.jpg,.jpeg,image/png,image/webp,image/jpeg"></label>
+              <button class="btn small" type="button" id="coverClear" hidden>移除</button>
+            </div>
+            <p class="hint" id="coverInfo">支持 PNG / WebP / JPG，建议正方形</p>
+            <div class="form-grid">
+              <div><label class="lbl" for="relArtist">艺术家</label><input class="field" id="relArtist" maxlength="200"></div>
+              <div><label class="lbl" for="relAlbum">专辑</label><input class="field" id="relAlbum" maxlength="200" list="relAlbumList"></div>
+              <div><label class="lbl" for="relDate">公开发布时间</label><input class="field" id="relDate" type="datetime-local"></div>
+            </div>
+            <datalist id="relAlbumList"></datalist>
+          </div>
+          <div data-step-panel="2" hidden></div>
+          <div data-step-panel="3">
+            <div class="lrc-head"><label class="lbl" for="relLyrics">双语 LRC</label><span>日文原文与中文译文</span></div>
+            <textarea class="field lrc-editor" id="relLyrics" spellcheck="false" placeholder="[00:00.00] 在此编辑歌词，[tr] 行表示中文翻译"></textarea>
+            <div class="row-actions"><label class="btn small file-btn">导入 .lrc<input type="file" id="relLrcImport" accept=".lrc,.txt,text/plain"></label><button class="btn small" type="button" id="relStamp">插入音频播放时间</button></div>
+          </div>
+          <div data-step-panel="4">
+            <ul class="check-list" id="relChecks"></ul>
+            <label class="check"><input type="checkbox" id="relApproved">我确认这些音乐、封面及歌词允许公开发布。</label>
+            <p class="hint">将生成 <b id="relSummary"></b>。提交后由 GitHub 账户上传到 releases/inbox/，Actions 自动审核并发布到 pages/radio-static-v2。</p>
+          </div>
+          <div class="wizard-nav">
+            <button class="btn" type="button" id="prevStep" hidden>上一步</button>
+            <div class="row-actions">
+              <button class="btn small" type="button" id="saveDraftBtn">保存草稿</button>
+              <button class="btn small" type="button" id="restoreDraftBtn">恢复草稿</button>
+              <button class="btn small" type="button" id="clearDraftBtn">清空草稿</button>
+              <button class="btn small" type="button" id="nextStep" hidden>下一步</button>
+              <button class="btn primary" type="button" id="exportRelease">提交发布</button>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn small" type="button" id="exportDraftBtn">导出草稿 JSON</button>
+            <label class="btn small file-btn">导入草稿 JSON<input type="file" id="importDraftInput" accept=".json,application/json"></label>
+          </div>
+        </div>
+        <aside class="preview-card glass" aria-label="发布状态与线上同步">
+          <h2>发布状态与线上同步</h2>
+          <div class="status-pills">
+            <span class="badge"><span class="dot"></span>自动审核通过</span>
+            <span class="badge">GitHub Pages 已自动发布</span>
+            <span class="badge">CDN 缓存已自动清理</span>
+          </div>
+          <div class="live-list" id="publishStatusList"></div>
+          <div class="phone" hidden>
+            <div class="cover-big" id="pvCoverBox"><img id="pvCover" alt="封面预览" hidden><img id="pvPlaceholder" src="../icon-192.png" alt=""></div>
+            <h3 id="pvTitle">未命名曲目</h3>
+            <p id="pvArtist">艾耶尔大陆</p>
+            <div class="mini-wave" id="pvWave"></div>
+            <div class="preview-meta" id="pvMeta"></div>
+          </div>
+          <p class="hint">新歌发布后会自动同步到星音电台网页端与 Android App，无需手动合并。</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" data-view="submit" hidden>
+      <div class="topbar"><div><h1>发布记录与审核</h1><div class="sub">在本机预检发布包，再通过已登录的 GitHub 账户提交到收件箱。</div></div><span class="badge gold" id="siteInfo"></span></div>
+      <div class="card glass" style="margin-bottom:14px">
+        <h2>发布流水线</h2>
+        <div class="pipe">
+          <div class="pipe-step"><span class="num">STEP 01</span><b>本机打包</b><small>生成 radio-release-UUID.zip 或资料变更 JSON。</small></div>
+          <div class="pipe-step"><span class="num">STEP 02</span><b>上传 releases/inbox/</b><small>用已登录的 GitHub 账户提交到 migration/radio-static-v2 分支收件箱。</small></div>
+          <div class="pipe-step"><span class="num">STEP 03</span><b>Actions 校验与构建</b><small>校验 ZIP、公开授权、UUID、过期变更，并完整解码媒体。</small></div>
+          <div class="pipe-step"><span class="num">STEP 04</span><b>自动发布到线上</b><small>验收通过后自动更新 pages/radio-static-v2，并清理 jsDelivr 曲库缓存。</small></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card glass">
+          <h2>本机预检台</h2>
+          <div class="dropzone" id="dropzone">
+            <b>拖入发布包或资料变更包</b>
+            <p class="hint">支持 radio-release-&lt;UUID&gt;.zip 与 radio-metadata-&lt;UUID&gt;-&lt;版本&gt;.json</p>
+            <label class="btn primary small file-btn">选择文件<input type="file" id="preFile" accept=".zip,.json"></label>
+          </div>
+          <div class="pre-result" id="preResult"></div>
+        </div>
+        <div class="card glass">
+          <h2>GitHub 提交入口</h2>
+          <p class="hint">网页不保存任何 GitHub 密钥。提交由已登录的 GitHub 账户完成；验收通过后由 Actions 自动发布。</p>
+          <div class="links">
+            <a class="btn primary small" target="_blank" rel="noopener" href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/upload/migration/radio-static-v2/releases/inbox">上传到收件箱 ↗</a>
+            <a class="btn small" target="_blank" rel="noopener" href="https://github.com/caomei3323886539-dev/Ayer-StarRadio/actions/workflows/radio-studio-submit.yml">查看提交验收 ↗</a>
+            <a class="btn small" target="_blank" rel="noopener" href="https://caomei3323886539-dev.github.io/Ayer-StarRadio/studio/">查看线上 Studio ↗</a>
+          </div>
+        </div>
+      </div>
+      <div class="card glass">
+        <h2>发布台账</h2>
+        <div class="table-wrap" id="ledgerTable"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="dock glass" aria-label="移动端导航">
+  <button type="button" data-nav="release"><span>发布</span></button>
+  <button type="button" data-nav="catalog"><span>曲库</span></button>
+  <button type="button" data-nav="submit"><span>审核</span></button>
+</nav>
+<div class="menu-sheet" id="menuSheet">
+  <div class="sheet glass">
+    <a class="side-link" href="../">打开星音电台网页端 →</a>
+    <a class="side-link" href="../music.html">兼容入口 music.html</a>
+    <button class="btn" type="button" data-close-menu>关闭</button>
+  </div>
+</div>
+
+<div class="insp-backdrop" id="inspBackdrop"></div>
+<aside class="inspector glass" id="inspector" aria-hidden="true" aria-label="曲目详情">
+  <div class="insp-head"><b>曲目详情</b><button type="button" class="icon-btn" id="inspClose" aria-label="关闭详情">✕</button></div>
+  <div class="insp-body" id="inspBody"></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="studio-app.js"></script>
+</body>
+</html>

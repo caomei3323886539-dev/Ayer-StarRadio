@@ -1,0 +1,22 @@
+name: Radio jsDelivr cache purge
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: radio-jsdelivr-purge
+  cancel-in-progress: false
+jobs:
+  purge:
+    if: github.ref == 'refs/heads/migration/radio-static-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Purge live catalog indexes on jsDelivr
+        env:
+          RADIO_PURGE_WARMUP_MS: '0'
+        run: node scripts/purge-radio-jsdelivr.mjs --strict
