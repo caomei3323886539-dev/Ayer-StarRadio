@@ -1,7 +1,7 @@
 /* StarRadio web player + Studio shell. Catalog and version stay network-first and are never treated as a stale app shell. */
 const BASE=new URL(self.registration.scope);
 const PREFIX='ayer-star-radio-static-'+encodeURIComponent(BASE.pathname)+'-';
-const CACHE=PREFIX+'v2-60a5ef02413d';
+const CACHE=PREFIX+'v2-7c9c758154b1';
 const SHELL=['./index.html','./player.css?v=web3','./player.js?v=web3','./music.html','./cloud.html','./public.html','./manifest.webmanifest','./favicon.ico','./favicon-16x16.png','./favicon-32x32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./studio/index.html','./studio/studio-app.css','./studio/studio-app.js','./studio/library.html','./studio/publish.html'];
 const absolute=p=>new URL(p,BASE).href;
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(absolute))).then(()=>self.skipWaiting())));
