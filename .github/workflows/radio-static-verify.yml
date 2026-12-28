@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/radio-static-verify.yml'
       - 'scripts/test-static-browser-v2.mjs'
+      - 'scripts/test-player-playback-race.mjs'
+      - 'tests/player-playback.test.cjs'
       - 'scripts/range-static-server.mjs'
       - 'music.js'
       - 'music.html'
@@ -31,6 +33,7 @@ jobs:
         run: |
           node --check player.js
           node --check sw.js
+          node --test tests/player-playback.test.cjs
           node scripts/validate-static-catalog.mjs
           if grep -Ei 'supabase\.co|supabase-js|cdn\.jsdelivr|gcore|gh-proxy' player.js player.css index.html music.html cloud.html public.html sw.js studio/studio-app.js; then exit 1; fi
       - name: Install FFmpeg
@@ -56,3 +59,4 @@ jobs:
           node --check scripts/range-static-server.mjs
           node --check scripts/test-static-browser-v2.mjs
           node scripts/test-static-browser-v2.mjs
+          node scripts/test-player-playback-race.mjs

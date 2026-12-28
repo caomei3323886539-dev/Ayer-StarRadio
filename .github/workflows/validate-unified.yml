@@ -5,6 +5,9 @@ on:
       - 'index.html'
       - 'player.js'
       - 'player.css'
+      - 'sw.js'
+      - 'tests/player-playback.test.cjs'
+      - 'scripts/test-player-playback-race.mjs'
       - '.github/workflows/validate-unified.yml'
   workflow_dispatch:
 jobs:
@@ -20,7 +23,7 @@ jobs:
         run: |
           node --check player.js
           node --check sw.js
-          node --test tests/music.test.cjs tests/workbench.test.cjs
+          node --test tests/music.test.cjs tests/workbench.test.cjs tests/player-playback.test.cjs
       - name: Browser test dependencies
         run: |
           npm install --prefix /tmp/radio-browser --no-audit --no-fund playwright@1.56.1
@@ -46,3 +49,7 @@ jobs:
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
+      - name: Test rapid track switching does not toast play abort errors
+        env:
+          PLAYWRIGHT_MODULE: /tmp/radio-browser/node_modules/playwright
+        run: node scripts/test-player-playback-race.mjs

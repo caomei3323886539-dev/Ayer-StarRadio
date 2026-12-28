@@ -106,6 +106,9 @@ const state = {
 let audioCtx = null;
 let mediaSource = null;
 let eqFilters = [];
+let playRequestSeq = 0;
+let loadedTrackId = '';
+let playbackWanted = false;
 
 function loadPersonal() {
   try {
@@ -166,6 +169,53 @@ function subtitleOf(t) {
 }
 function current() {
   return state.queue[state.index] || null;
+}
+function isPlayAbortError(err) {
+  return err?.name === 'AbortError' || /interrupted by a new load request|interrupted by a call to pause|The operation was aborted/i.test(err?.message || '');
+}
+function resolvedMediaSrc(src) {
+  if (!src) return '';
+  try { return new URL(src, location.href).href; } catch { return String(src); }
+}
+function activeAudioSrc() {
+  return resolvedMediaSrc(audio.currentSrc || audio.src || '');
+}
+function isSameLoadedTrack(t) {
+  if (!t || audio.error) return false;
+  const nextSrc = resolvedMediaSrc(audioOf(t));
+  const active = activeAudioSrc();
+  if (!nextSrc || !active) return false;
+  if (loadedTrackId && loadedTrackId !== t.track_id) return false;
+  return active === nextSrc;
+}
+function clearBuffering(seq) {
+  if (seq != null && seq !== playRequestSeq) return;
+  state.buffering = false;
+  updatePlayerUi();
+}
+let playErrorToastSeq = 0;
+function toastPlayFailure(seq, err) {
+  if (seq !== playRequestSeq || playErrorToastSeq === seq) return;
+  playErrorToastSeq = seq;
+  if (err?.name === 'NotAllowedError') toast('请再次点击播放按钮开始播放');
+  else toast('音频加载失败，请稍后重试');
+}
+function handlePlayError(err, seq) {
+  if (seq !== playRequestSeq || isPlayAbortError(err)) return;
+  playbackWanted = false;
+  state.buffering = false;
+  updatePlayerUi();
+  toastPlayFailure(seq, err);
+}
+function requestPlay(seq) {
+  playbackWanted = true;
+  ensureAudioGraph();
+  try { audioCtx?.resume?.()?.catch?.(() => {}); } catch {}
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.then === 'function') {
+    return playPromise.catch(err => handlePlayError(err, seq));
+  }
+  return Promise.resolve();
 }
 function published(list) {
   return (list || []).filter(t => t && t.published === true);
@@ -560,11 +610,24 @@ function applyPreset() {
 async function loadCurrent(autoplay) {
   const t = current();
   if (!t) return;
-  audio.src = audioOf(t);
+  const seq = ++playRequestSeq;
+  const nextSrc = audioOf(t);
+  const sameTrack = isSameLoadedTrack(t);
+  if (autoplay) playbackWanted = true;
+  if (!sameTrack) {
+    audio.src = nextSrc;
+    loadedTrackId = t.track_id;
+    audio.addEventListener('loadedmetadata', () => {
+      if (seq !== playRequestSeq) return;
+      if (Number.isFinite(audio.duration)) state.durations[t.track_id] = audio.duration;
+    }, { once: true });
+  } else if (!loadedTrackId) {
+    loadedTrackId = t.track_id;
+  }
   audio.playbackRate = state.speed;
-  audio.addEventListener('loadedmetadata', () => {
-    if (Number.isFinite(audio.duration)) state.durations[t.track_id] = audio.duration;
-  }, { once: true });
+  if (autoplay && (audio.paused || !sameTrack)) {
+    state.buffering = true;
+  }
   renderLyrics(t);
   updatePlayerUi();
   persistPlayer();
@@ -572,13 +635,12 @@ async function loadCurrent(autoplay) {
   renderHome();
   if (state.view === 'library') renderLibrary();
   updateMediaSession(t);
-  if (autoplay) {
-    try {
-      ensureAudioGraph();
-      if (audioCtx?.state === 'suspended') await audioCtx.resume();
-      await audio.play();
-    } catch (err) { toast('无法播放：' + err.message); }
+  if (!autoplay) return;
+  if (sameTrack && !audio.paused && !audio.ended) {
+    if (audio.readyState >= 3) clearBuffering(seq);
+    return;
   }
+  await requestPlay(seq);
 }
 
 function rememberHistory(t) {
@@ -592,10 +654,16 @@ function togglePlay() {
     return;
   }
   if (audio.paused) {
-    ensureAudioGraph();
-    audioCtx?.resume?.();
-    audio.play().catch(err => toast(err.message));
-  } else audio.pause();
+    const seq = ++playRequestSeq;
+    state.buffering = true;
+    updatePlayerUi();
+    requestPlay(seq);
+  } else {
+    playRequestSeq++;
+    playbackWanted = false;
+    state.buffering = false;
+    audio.pause();
+  }
 }
 
 function step(dir) {
@@ -762,8 +830,18 @@ function updateMediaSession(t) {
     album: albumName(t) || t.artist,
     artwork: [{ src: coverOf(t), sizes: '512x512', type: t.cover?.mime || 'image/png' }],
   });
-  navigator.mediaSession.setActionHandler('play', () => audio.play());
-  navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+  navigator.mediaSession.setActionHandler('play', () => {
+    const seq = ++playRequestSeq;
+    state.buffering = true;
+    updatePlayerUi();
+    return requestPlay(seq);
+  });
+  navigator.mediaSession.setActionHandler('pause', () => {
+    playRequestSeq++;
+    playbackWanted = false;
+    state.buffering = false;
+    audio.pause();
+  });
   navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
   navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
   navigator.mediaSession.setActionHandler('seekto', d => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
@@ -1115,7 +1193,12 @@ function bind() {
       return;
     }
     const lyric = e.target.closest('[data-lyric]');
-    if (lyric) { audio.currentTime = state.lyrics[+lyric.dataset.lyric].time; audio.play().catch(() => {}); return; }
+    if (lyric) {
+      audio.currentTime = state.lyrics[+lyric.dataset.lyric].time;
+      const seq = playRequestSeq;
+      requestPlay(seq);
+      return;
+    }
     if (e.target.closest('#createPlaylist')) {
       openModal({ title: '新建自定义歌单', confirm: '创建', onConfirm: name => {
         if (!name.trim()) return;
@@ -1245,15 +1328,29 @@ function bind() {
   bindSwipeClose();
 
   audio.addEventListener('play', updatePlayerUi);
-  audio.addEventListener('pause', updatePlayerUi);
+  audio.addEventListener('pause', () => {
+    if (!playbackWanted) state.buffering = false;
+    updatePlayerUi();
+  });
   audio.addEventListener('waiting', () => { state.buffering = true; updatePlayerUi(); });
-  audio.addEventListener('playing', () => { state.buffering = false; updatePlayerUi(); });
-  audio.addEventListener('canplay', () => { state.buffering = false; updatePlayerUi(); });
+  audio.addEventListener('playing', () => { clearBuffering(); });
+  audio.addEventListener('canplay', () => { clearBuffering(); });
   audio.addEventListener('timeupdate', () => { updatePlayerUi(); persistPlayer(); });
   audio.addEventListener('loadedmetadata', updatePlayerUi);
+  audio.addEventListener('error', () => {
+    if (!audio.getAttribute('src') && !audio.src) return;
+    playbackWanted = false;
+    clearBuffering();
+    toastPlayFailure(playRequestSeq);
+  });
   audio.addEventListener('ended', () => {
+    playbackWanted = false;
+    state.buffering = false;
     if (state.sleepMode === 'end') { audio.pause(); clearSleep(); updatePlayerUi(); renderSettings(); toast('睡眠定时已结束'); return; }
-    if (state.loop === 'one') { audio.currentTime = 0; audio.play(); }
+    if (state.loop === 'one') {
+      audio.currentTime = 0;
+      requestPlay(playRequestSeq);
+    }
     else if (state.loop === 'all' || state.index < state.queue.length - 1) step(1);
     else updatePlayerUi();
   });

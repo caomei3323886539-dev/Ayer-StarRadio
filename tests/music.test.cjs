@@ -13,11 +13,11 @@ const manifest = JSON.parse(read('manifest.webmanifest'));
 
 test('web player shell uses relative same-origin assets',()=>{
  assert.match(html,/href="\.\/player\.css\?v=web3"/);
- assert.match(html,/src="\.\/player\.js\?v=web3"/);
+ assert.match(html,/src="\.\/player\.js\?v=web4"/);
  assert.match(html,/href="\.\/studio\/"/);
  assert.equal(manifest.start_url,'./');
  assert.equal(manifest.scope,'./');
- assert.ok(serviceWorker.includes("'./player.js?v=web3'"));
+ assert.ok(serviceWorker.includes("'./player.js?v=web4'"));
  assert.ok(serviceWorker.includes("'./studio/index.html'"));
 });
 
