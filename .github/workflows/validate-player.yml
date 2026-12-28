@@ -18,7 +18,7 @@ jobs:
       - name: Verify web player structure
         run: |
           node --check player.js
-          node --test tests/music.test.cjs
+          node --test tests/music.test.cjs tests/player-playback.test.cjs
           python3 - <<'PY'
           from pathlib import Path
           html=Path('index.html').read_text(encoding='utf-8')

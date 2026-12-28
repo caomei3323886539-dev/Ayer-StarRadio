@@ -1,8 +1,8 @@
 /* StarRadio web player + Studio shell. Catalog and version stay network-first and are never treated as a stale app shell. */
 const BASE=new URL(self.registration.scope);
 const PREFIX='ayer-star-radio-static-'+encodeURIComponent(BASE.pathname)+'-';
-const CACHE=PREFIX+'v2-web1';
-const SHELL=['./index.html','./player.css?v=web3','./player.js?v=web3','./music.html','./cloud.html','./public.html','./manifest.webmanifest','./favicon.ico','./favicon-16x16.png','./favicon-32x32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./studio/index.html','./studio/studio-app.css','./studio/studio-app.js','./studio/library.html','./studio/publish.html'];
+const CACHE=PREFIX+'v2-web2';
+const SHELL=['./index.html','./player.css?v=web3','./player.js?v=web4','./music.html','./cloud.html','./public.html','./manifest.webmanifest','./favicon.ico','./favicon-16x16.png','./favicon-32x32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./studio/index.html','./studio/studio-app.css','./studio/studio-app.js','./studio/library.html','./studio/publish.html'];
 const absolute=p=>new URL(p,BASE).href;
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(absolute))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith(PREFIX)&&k!==CACHE)||['ayer-star-radio-v0999-art-nav-20261127','ayer-star-radio-static-v2','ayer-star-radio-static-v2-beta2'].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
