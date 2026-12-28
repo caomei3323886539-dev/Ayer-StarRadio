@@ -289,9 +289,24 @@ function renderHome() {
     return;
   }
   const recent = historyTracks();
+  const latestPreview = state.tracks.slice(0, 6);
+  const recentBlock = recent.length
+    ? '<h2 class="section-title">最近播放</h2><div class="recent-rail">' + recent.map(t =>
+      '<button type="button" class="recent-card" data-play="' + esc(t.track_id) + '" data-queue="recent">' +
+      '<img src="' + esc(coverOf(t)) + '" alt=""><b>' + esc(t.title) + '</b><small>' + esc(albumName(t) || t.artist) + '</small></button>'
+    ).join('') + '</div>'
+    : '';
+  const fallbackBlock = recent.length
+    ? ''
+    : '<div class="home-fallback"><h2 class="section-title">快速开听 · 最新上架</h2><div class="recent-rail">' +
+      latestPreview.map(t =>
+        '<button type="button" class="recent-card" data-play="' + esc(t.track_id) + '" data-queue="all">' +
+        '<img src="' + esc(coverOf(t)) + '" alt=""><b>' + esc(t.title) + '</b><small>' + esc(albumName(t) || t.artist) + '</small></button>'
+      ).join('') + '</div></div>';
   root.innerHTML =
     '<div class="page-head"><div class="grow"><h1>立即收听</h1><p>星音电台 · 已同步线上曲库</p></div>' +
       '<button type="button" class="round-btn glass-strong" id="shuffleAll" aria-label="随机播放全部">' + icon('shuffle') + '</button></div>' +
+    '<div class="home-showcase">' +
     '<article class="hero featured-mobile" data-play="' + esc(featured.track_id) + '" data-queue="all">' +
       '<img class="cover" src="' + esc(coverOf(featured)) + '" alt="">' +
       '<div class="scrim"></div>' +
@@ -299,10 +314,8 @@ function renderHome() {
       '<p class="sub">' + esc(albumName(featured) || featured.artist) + '</p></div>' +
       '<button type="button" class="hero-play play-fab" data-play="' + esc(featured.track_id) + '" data-queue="all" aria-label="播放精选推荐">' + icon('play') + '</button>' +
     '</article>' +
-    (recent.length ? '<h2 class="section-title">最近播放</h2><div class="recent-rail">' + recent.map(t =>
-      '<button type="button" class="recent-card" data-play="' + esc(t.track_id) + '" data-queue="recent">' +
-      '<img src="' + esc(coverOf(t)) + '" alt=""><b>' + esc(t.title) + '</b><small>' + esc(albumName(t) || t.artist) + '</small></button>'
-    ).join('') + '</div>' : '') +
+    '<section class="home-side glass">' + recentBlock + fallbackBlock + '</section>' +
+    '</div>' +
     '<h2 class="section-title">全部曲目 · ' + state.tracks.length + '</h2>' +
     '<div class="track-list">' + state.tracks.map(t => trackRow(t, 'all')).join('') + '</div>';
 }
@@ -374,13 +387,14 @@ function renderLibrary() {
       '<input id="searchInput" type="search" placeholder="搜索歌曲、专辑、艺术家" autocomplete="off" value="' + esc(q) + '">' +
       (q ? '<button type="button" id="clearSearch" aria-label="清除">' + icon('clear') + '</button>' : '') +
     '</label>' +
-    '<div class="pills">' + filters.map(([id, label]) =>
+    '<div class="lib-toolbar"><div class="pills">' + filters.map(([id, label]) =>
       '<button type="button" class="pill' + (state.libFilter === id ? ' active' : '') + (state.libFilter === id ? '' : ' glass') + '" data-filter="' + id + '">' + label + '</button>'
     ).join('') + '</div>' +
     (state.libFilter === 'playlists' ? '' :
       '<div class="sort-row"><span class="sort-label">排序</span>' + sorts.map(([id, label]) =>
         '<button type="button" class="sort-pill' + (state.sort === id ? ' active' : '') + '" data-sort="' + id + '">' + label + '</button>'
       ).join('') + '</div>') +
+    '</div>' +
     body;
 }
 
@@ -402,7 +416,7 @@ function renderPlaylistsBody() {
   }
   const shown = state.personal.playlists.filter(p => !q || p.name.toLowerCase().includes(q));
   return '<button type="button" class="playlist-cta" id="createPlaylist">' + icon('add') + ' 新建自定义歌单</button>' +
-    (shown.length ? shown.map(p => {
+    (shown.length ? '<div class="playlist-grid">' + shown.map(p => {
       const songs = playlistTracks(p.id);
       const cover = songs[0];
       return '<article class="playlist-card glass" data-open-playlist="' + esc(p.id) + '">' +
@@ -412,7 +426,7 @@ function renderPlaylistsBody() {
         '<button type="button" class="icon-btn" data-rename-playlist="' + esc(p.id) + '" aria-label="重命名">' + icon('edit') + '</button>' +
         '<button type="button" class="icon-btn" data-delete-playlist="' + esc(p.id) + '" aria-label="删除">' + icon('trash') + '</button>' +
       '</article>';
-    }).join('') : '<div class="empty">还没有自定义歌单，点击上方新建或从设置导入 JSON 备份</div>');
+    }).join('') + '</div>' : '<div class="empty">还没有自定义歌单，点击上方新建或从设置导入 JSON 备份</div>');
 }
 
 function sleepLabel() {
@@ -432,7 +446,7 @@ function renderSettings() {
   const theme = document.body.dataset.theme === 'sretia' ? 'sretia' : 'orbit';
   const syncText = state.lastSync ? new Date(state.lastSync).toLocaleString('zh-CN', { hour12: false }) : '尚未同步';
   $('#viewSettings').innerHTML =
-    '<div class="settings-page"><h1>设置</h1>' +
+    '<div class="settings-page"><h1>设置</h1><div class="settings-grid">' +
     '<article class="settings-card glass"><h2>主题皮肤</h2><div class="skin-grid">' +
       '<button type="button" class="skin-card' + (theme === 'orbit' ? ' selected' : '') + '" data-theme-set="orbit">' +
         (theme === 'orbit' ? '<span class="skin-check">' + icon('check') + '</span>' : '') +
@@ -472,7 +486,7 @@ function renderSettings() {
       '<div class="info-row"><span>网页版本</span><b>2.2.0-web</b></div>' +
       '<div class="info-row"><span>数据来源</span><b>同源直连</b></div>' +
       '<div class="info-row"><span>播放引擎</span><b>HTML Audio + Web Audio</b></div></article>' +
-    '</div>';
+    '</div></div>';
 }
 
 function render() {
@@ -708,8 +722,9 @@ function updatePlayerUi() {
   $('#nextBtn').innerHTML = icon('next');
   $('#nextBtn').style.fontSize = '28px';
   $('#miniBuffer').hidden = !state.buffering;
-  $('#vinylDisc .vinyl-disc')?.classList.toggle('is-playing', !!(playing && state.vinyl && !state.showLyrics));
-  $('#tonearm').classList.toggle('dropped', !!(playing && state.vinyl && !state.showLyrics));
+  const vinylLive = !!(playing && state.vinyl && (!state.showLyrics || matchMedia('(min-width:960px)').matches));
+  $('#vinylDisc .vinyl-disc')?.classList.toggle('is-playing', vinylLive);
+  $('#tonearm').classList.toggle('dropped', vinylLive);
   const dur = audio.duration || durationOf(t || {}) || 0;
   const cur = audio.currentTime || 0;
   const ratio = dur ? cur / dur : 0;
@@ -795,10 +810,13 @@ function setArtMode(vinyl) {
 
 function applyVisualMode() {
   const lyrics = state.showLyrics;
+  const desktop = matchMedia('(min-width:960px)').matches;
+  const hideArt = lyrics && !desktop;
+  $('#fullPlayer').classList.toggle('lyrics-open', lyrics);
   $('#lyricsPane').hidden = !lyrics;
-  $('#artStage').hidden = lyrics;
-  $('#fullCover').hidden = lyrics || state.vinyl;
-  $('#vinylDisc').hidden = lyrics || !state.vinyl;
+  $('#artStage').hidden = hideArt;
+  $('#fullCover').hidden = hideArt || state.vinyl;
+  $('#vinylDisc').hidden = hideArt || !state.vinyl;
   $('#showCover').classList.toggle('active', !lyrics && !state.vinyl);
   $('#showVinyl').classList.toggle('active', !lyrics && state.vinyl);
 }
@@ -1240,6 +1258,7 @@ function bind() {
     else updatePlayerUi();
   });
 
+  matchMedia('(min-width:960px)').addEventListener('change', () => { applyVisualMode(); updatePlayerUi(); });
   document.addEventListener('keydown', e => {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
